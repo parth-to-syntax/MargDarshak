@@ -3,7 +3,7 @@ import { Flame, Mic, RadioTower, Shield, Stethoscope, TrafficCone } from 'lucide
 import { API_BASE_URL } from '../config.js'
 
 const CHANNELS = [
-  { id: 'traffic', name: 'Traffic Operations Dispatch', color: '#2563eb', icon: RadioTower, placeholder: 'e.g. "Collision near CH Road, road block reported"' },
+  { id: 'traffic', name: 'Traffic Operations Dispatch', color: '#ea580c', icon: RadioTower, placeholder: 'e.g. "Collision near CH Road, road block reported"' },
 ]
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 18000) {
@@ -258,14 +258,14 @@ export default function Radio() {
       <main className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-6 py-10 lg:grid-cols-[1.1fr_1fr]">
         <section>
           <header className="mb-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-base font-semibold text-slate-600 shadow-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-base font-semibold text-stone-600 shadow-sm">
               <RadioTower className="h-4 w-4" />
               Ground Radio Simulation
             </div>
-            <h1 className="mt-4 text-2xl font-bold text-slate-900">
+            <h1 className="mt-4 text-2xl font-bold text-stone-900">
               Voice Command Hub
             </h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-500">
+            <p className="mt-1 max-w-3xl text-sm text-stone-500">
               Hold any channel mic to capture audio and register an incident directly from speech.
             </p>
           </header>
@@ -294,11 +294,11 @@ export default function Radio() {
                         <Icon className="h-5 w-5" />
                       </span>
                       <div>
-                        <h2 className="text-lg font-semibold text-slate-900">{channel.name}</h2>
-                        <p className="text-sm text-slate-500">Press and hold to transmit incident details.</p>
+                        <h2 className="text-lg font-semibold text-stone-900">{channel.name}</h2>
+                        <p className="text-sm text-stone-500">Press and hold to transmit incident details.</p>
                       </div>
                     </div>
-                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'animate-pulse bg-blue-100 text-blue-700' : 'border border-gray-200 bg-white text-slate-600'}`}>
+                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'animate-pulse bg-orange-100 text-orange-700' : 'border border-gray-200 bg-white text-stone-600'}`}>
                       {isActive ? 'Active' : 'Idle'}
                     </span>
                   </div>
@@ -309,9 +309,9 @@ export default function Radio() {
                       onPointerDown={(event) => handlePointerDown(event, channel)}
                       onPointerUp={(event) => handlePointerUp(event, channel)}
                       onPointerCancel={(event) => handlePointerUp(event, channel)}
-                      className="relative inline-flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-md transition-transform duration-150 active:scale-95"
+                      className="relative inline-flex h-16 w-16 items-center justify-center rounded-full bg-orange-600 text-white shadow-md transition-transform duration-150 active:scale-95"
                       style={{
-                        backgroundColor: isChannelListening ? '#ef4444' : '#2563eb',
+                        backgroundColor: isChannelListening ? '#ef4444' : '#ea580c',
                         boxShadow: isChannelListening ? '0 0 0 10px rgba(239,68,68,0.18), 0 0 30px rgba(239,68,68,0.35)' : '0 0 20px rgba(37,99,235,0.2)',
                       }}
                     >
@@ -319,7 +319,7 @@ export default function Radio() {
                       <Mic className="relative z-10 h-6 w-6" />
                     </button>
                     {renderWaveform(channel)}
-                    <p className="mt-3 text-sm text-slate-500">{isChannelListening ? 'Listening...' : 'Push to Talk'}</p>
+                    <p className="mt-3 text-sm text-stone-500">{isChannelListening ? 'Listening...' : 'Push to Talk'}</p>
                   </div>
                 </article>
               )
@@ -330,15 +330,15 @@ export default function Radio() {
         <section className="space-y-6">
           <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-semibold text-slate-900">Live Transcription</h2>
-              {isSubmitting && <span className="text-base text-slate-500">Processing...</span>}
+              <h2 className="text-2xl font-semibold text-stone-900">Live Transcription</h2>
+              {isSubmitting && <span className="text-base text-stone-500">Processing...</span>}
             </div>
 
             <div className="rounded-xl border border-gray-200 bg-white p-5 text-lg leading-relaxed" style={{ borderLeft: `5px solid ${currentChannel?.color || '#cbd5e1'}` }}>
               {transcriptText ? (
-                <span className="text-slate-900">{transcriptText}</span>
+                <span className="text-stone-900">{transcriptText}</span>
               ) : (
-                <span className="text-slate-500">
+                <span className="text-stone-500">
                   {currentChannel ? `Awaiting transmission: ${currentChannel.placeholder}` : 'Awaiting voice input from active channel...'}
                 </span>
               )}
@@ -346,23 +346,23 @@ export default function Radio() {
 
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Location</p>
-                <p className="mt-1 text-lg leading-relaxed text-slate-900">{extractedInsights.location}</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Location</p>
+                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.location}</p>
               </div>
               <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Incident Type</p>
-                <p className="mt-1 text-lg leading-relaxed text-slate-900">{extractedInsights.incidentType}</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Incident Type</p>
+                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.incidentType}</p>
               </div>
               <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">Severity</p>
-                <p className="mt-1 text-lg leading-relaxed text-slate-900">{extractedInsights.severity}</p>
+                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Severity</p>
+                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.severity}</p>
               </div>
             </div>
           </article>
 
           <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
-            <h3 className="text-xl font-semibold text-slate-900">AI Extracted Insights</h3>
-            <ul className="mt-4 space-y-3 text-lg leading-relaxed text-slate-700">
+            <h3 className="text-xl font-semibold text-stone-900">AI Extracted Insights</h3>
+            <ul className="mt-4 space-y-3 text-lg leading-relaxed text-stone-700">
               <li>• {extractedInsights.incidentType} detected {extractedInsights.location !== 'Location pending confirmation' ? `near ${extractedInsights.location}` : ''}</li>
               <li>• Severity: {extractedInsights.severity}</li>
               <li>• Suggested: {extractedInsights.suggestedAction}</li>
@@ -370,23 +370,23 @@ export default function Radio() {
           </article>
 
           <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
-            <h3 className="text-xl font-semibold text-slate-900">Communication Log</h3>
+            <h3 className="text-xl font-semibold text-stone-900">Communication Log</h3>
             <div className="mt-4 space-y-4">
               {communicationLog.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-5 text-lg leading-relaxed text-slate-500">
+                <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50 p-5 text-lg leading-relaxed text-stone-500">
                   Incoming radio summaries will appear here as a live timeline.
                 </div>
               ) : (
                 communicationLog.map((entry) => (
                   <div key={entry.id} className="relative border-l-2 border-gray-200 pl-5">
                     <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-sky-500" />
-                    <div className="flex flex-wrap items-center gap-3 text-base text-slate-500">
+                    <div className="flex flex-wrap items-center gap-3 text-base text-stone-500">
                       <span>{entry.time}</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-sm font-semibold text-slate-600">{entry.channel}</span>
+                      <span className="rounded-full bg-stone-100 px-2 py-0.5 text-sm font-semibold text-stone-600">{entry.channel}</span>
                       <span className={entry.status === 'ERROR' ? 'text-red-600' : 'text-emerald-600'}>{entry.status}</span>
                     </div>
-                    <p className="mt-2 text-lg leading-relaxed text-slate-800">{entry.summary}</p>
-                    {entry.incidentId && <p className="mt-1 text-sm font-semibold text-blue-700">Incident: {entry.incidentId}</p>}
+                    <p className="mt-2 text-lg leading-relaxed text-stone-800">{entry.summary}</p>
+                    {entry.incidentId && <p className="mt-1 text-sm font-semibold text-orange-700">Incident: {entry.incidentId}</p>}
                   </div>
                 ))
               )}

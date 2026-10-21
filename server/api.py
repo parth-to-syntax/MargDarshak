@@ -674,6 +674,24 @@ def get_feed():
         },
     }
 
+import asyncio
+from fastapi.responses import StreamingResponse
+
+@app.get("/feed/stream")
+async def feed_stream():
+    """
+    Server-Sent Events (SSE) endpoint.
+    Replaces short-polling by pushing data only when needed or periodically.
+    """
+    async def event_generator():
+        while True:
+            # Yield data in SSE format: "data: {...}\n\n"
+            data = get_feed() 
+            yield f"data: {json.dumps(data)}\n\n"
+            await asyncio.sleep(5)  # Wait before pushing next update
+            
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
 
 @app.get("/incidents")
 def get_incidents():

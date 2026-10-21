@@ -24,8 +24,8 @@ function HeaderCard({ activeInc, statusTag }) {
     <header className="rounded-xl border border-gray-200 bg-white p-5 shadow-md transition-all duration-200 hover:shadow-lg">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Alert Command Center</h1>
-          <p className="mt-1 text-sm text-slate-500">Generate and manage multi-channel traffic alerts.</p>
+          <h1 className="text-2xl font-bold text-stone-900">Alert Command Center</h1>
+          <p className="mt-1 text-sm text-stone-500">Generate and manage multi-channel traffic alerts.</p>
         </div>
       </div>
 
@@ -35,7 +35,7 @@ function HeaderCard({ activeInc, statusTag }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
               <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> INCIDENT
             </span>
-            <span className="text-base font-semibold text-slate-800">{friendlyName} · {activeInc.location}</span>
+            <span className="text-base font-semibold text-stone-800">{friendlyName} · {activeInc.location}</span>
             <span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-700">{statusTag}</span>
           </div>
         </div>
@@ -52,7 +52,7 @@ function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId })
 
   return (
     <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-md transition-all duration-200 hover:shadow-lg">
-      <div className="flex items-center justify-between text-base font-semibold text-slate-800">
+      <div className="flex items-center justify-between text-base font-semibold text-stone-800">
         <div className="flex flex-wrap items-center gap-2">
           {icon} {channel}
         </div>
@@ -66,7 +66,7 @@ function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId })
               if (edgeVoice) utterance.voice = edgeVoice;
               window.speechSynthesis.speak(utterance);
             }}
-            className="flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 hover:text-slate-800"
+            className="flex items-center gap-1 rounded bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-600 transition hover:bg-stone-200 hover:text-stone-800"
             title="Read out loud (Edge TTS)"
           >
             🔊 Play TTS
@@ -74,17 +74,17 @@ function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId })
         )}
       </div>
       <textarea
-        className="mt-3 min-h-[110px] w-full rounded-lg border border-gray-200 bg-slate-50 p-3 text-base text-slate-700"
+        className="mt-3 min-h-[110px] w-full rounded-lg border border-gray-200 bg-stone-50 p-3 text-base text-stone-700"
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
         placeholder={`Write ${channel} alert copy...`}
       />
-      <div className="mt-2 text-sm text-slate-500">{text.length} / {MAX}</div>
-      <div className="mt-2 h-1.5 rounded-full bg-slate-200">
-        <div className="h-1.5 rounded-full bg-blue-500" style={{ width: `${pct}%` }} />
+      <div className="mt-2 text-sm text-stone-500">{text.length} / {MAX}</div>
+      <div className="mt-2 h-1.5 rounded-full bg-stone-200">
+        <div className="h-1.5 rounded-full bg-orange-500" style={{ width: `${pct}%` }} />
       </div>
       <button
-        className="mt-4 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-blue-700"
+        className="mt-4 w-full rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-orange-700"
         onClick={() => {
           onPublish(channel, text, incidentId)
           if (channel === 'RADIO' && window.speechSynthesis) {
@@ -182,17 +182,17 @@ export default function Alerts() {
         </section>
 
         <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-md">
-          <h3 className="text-xl font-semibold text-slate-900">Publish Log</h3>
+          <h3 className="text-xl font-semibold text-stone-900">Publish Log</h3>
           {log.length === 0 ? (
-            <p className="mt-3 text-base text-slate-500">No alerts published yet.</p>
+            <p className="mt-3 text-base text-stone-500">No alerts published yet.</p>
           ) : (
             <div className="mt-4 space-y-3">
               {log.map((entry, index) => (
                 <div key={index} className="rounded-lg border border-gray-200 bg-white p-3">
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-stone-500">
                     <span className={`rounded-full px-2 py-0.5 font-semibold ${
                       entry.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 
-                      entry.status === 'log_only' ? 'bg-blue-100 text-blue-700' : 
+                      entry.status === 'log_only' ? 'bg-orange-100 text-orange-700' : 
                       'bg-red-100 text-red-700'
                     }`}>
                       {entry.channel} {entry.status && entry.status !== 'success' && entry.status !== 'log_only' ? ` · ERROR: ${entry.status}` : ''}
@@ -200,7 +200,7 @@ export default function Alerts() {
                     <span>{entry.time}</span>
                     <span className="font-mono">{entry.incident_id}</span>
                   </div>
-                  <p className="mt-2 text-base text-slate-800">{entry.message}</p>
+                  <p className="mt-2 text-base text-stone-800">{entry.message}</p>
                 </div>
               ))}
             </div>

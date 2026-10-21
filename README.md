@@ -74,7 +74,7 @@ The backend handles the simulation loop, routing, and AI generation.
 cd server
 python3 -m venv .venv
 source .venv/bin/activate
-pip install fastapi uvicorn pandas python-dotenv tweepy python-multipart groq osmnx networkx
+pip install fastapi uvicorn pandas python-dotenv tweepy python-multipart groq osmnx networkx redis
 
 # Set up your environment variables
 echo "GROQ_API_KEY=your_key_here" > .env

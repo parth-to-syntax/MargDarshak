@@ -45,7 +45,7 @@ function ProtectedRoute({ children }) {
   }, [location.pathname])
 
   if (!ready) {
-    return <div className="min-h-screen bg-slate-50" />
+    return <div className="min-h-screen bg-stone-50" />
   }
 
   if (!authed) {

@@ -8,14 +8,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-blue-600 text-white shadow-md hover:bg-blue-700 hover:scale-105',
+          'bg-orange-600 text-white shadow-md hover:bg-orange-700 hover:scale-105',
         secondary:
-          'bg-white text-slate-700 border border-gray-200 hover:bg-gray-50',
-        ghost: 'bg-transparent text-slate-700 hover:bg-slate-100',
+          'bg-white text-stone-700 border border-gray-200 hover:bg-gray-50',
+        ghost: 'bg-transparent text-stone-700 hover:bg-stone-100',
         hero:
-          'bg-blue-600 text-white hover:bg-blue-700 hover:scale-105 rounded-lg text-lg font-medium',
+          'bg-orange-600 text-white hover:bg-orange-700 hover:scale-105 rounded-lg text-lg font-medium',
         'hero-outline':
-          'bg-white text-slate-700 hover:bg-gray-50 rounded-lg text-lg font-medium border border-gray-200',
+          'bg-white text-stone-700 hover:bg-gray-50 rounded-lg text-lg font-medium border border-gray-200',
       },
       size: {
         default: 'h-11 px-6',

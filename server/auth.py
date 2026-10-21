@@ -2,7 +2,9 @@ import hashlib
 import json
 import os
 import secrets
-import sqlite3
+import psycopg2
+from psycopg2.extras import RealDictCursor
+import psycopg2.pool
 import smtplib
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -12,25 +14,41 @@ from typing import Optional
 DB_PATH = Path(__file__).with_name("margdarshak.db")
 
 
-def _column_exists(conn: sqlite3.Connection, table: str, column: str) -> bool:
-    rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
-    return any(row[1] == column for row in rows)
+def _column_exists(conn, table: str, column: str) -> bool:
+    rows = conn.execute("SELECT column_name FROM information_schema.columns WHERE table_name=%s", (table,)).fetchall()
+    return any(row['column_name'] == column for row in rows)
 
 
-def get_connection() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+
+pool = psycopg2.pool.SimpleConnectionPool(1, 20, host="127.0.0.1", port=5433, user="margdarshak", password="margdarshak_password", dbname="margdarshak_db")
+
+def get_connection():
+    conn = pool.getconn()
+    # To mimic context manager and row_factory
+    class ConnWrapper:
+        def __init__(self, conn):
+            self.conn = conn
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc_val, exc_tb):
+            pool.putconn(self.conn)
+        def execute(self, query, vars=None):
+            cur = self.conn.cursor(cursor_factory=RealDictCursor)
+            cur.execute(query, vars)
+            return cur
+        def commit(self):
+            self.conn.commit()
+    return ConnWrapper(conn)
+
 
 
 def init_db() -> None:
     with get_connection() as conn:
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.executescript(
+        
+        conn.execute(
             """
             CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id SERIAL PRIMARY KEY,
                 username TEXT UNIQUE NOT NULL,
                 email TEXT,
                 role TEXT NOT NULL CHECK(role IN ('admin', 'officer')),
@@ -40,7 +58,7 @@ def init_db() -> None:
             );
 
             CREATE TABLE IF NOT EXISTS sessions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id SERIAL PRIMARY KEY,
                 token TEXT UNIQUE NOT NULL,
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 expires_at TEXT NOT NULL,
@@ -59,7 +77,7 @@ def init_db() -> None:
             );
 
             CREATE TABLE IF NOT EXISTS incident_logs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id SERIAL PRIMARY KEY,
                 incident_id TEXT NOT NULL,
                 timestamp TEXT NOT NULL,
                 message TEXT NOT NULL
@@ -132,7 +150,7 @@ def create_user(
         cursor = conn.execute(
             """
             INSERT INTO users (username, email, role, password_hash, is_active, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s)
             """,
             (username.lower(), email.lower(), role.lower(), password_hash, 1 if is_active else 0, now),
         )
@@ -155,7 +173,7 @@ def create_user(
 def get_user_by_username(username: str) -> Optional[dict]:
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT id, username, email, role, password_hash, is_active, created_at FROM users WHERE username = ?",
+            "SELECT id, username, email, role, password_hash, is_active, created_at FROM users WHERE username = %s",
             (username.lower(),),
         ).fetchone()
     if not row:
@@ -188,7 +206,7 @@ def create_session(user_id: int) -> str:
 
     with get_connection() as conn:
         conn.execute(
-            "INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (%s, %s, %s, %s)",
             (token, user_id, expires_at, created_at),
         )
         conn.commit()
@@ -204,11 +222,11 @@ def get_user_from_session(token: Optional[str]) -> Optional[dict]:
     cutoff = (now - timedelta(hours=24)).isoformat()
     now_iso = now.isoformat()
     with get_connection() as conn:
-        conn.execute("DELETE FROM sessions WHERE expires_at <= ? OR created_at <= ?", (now_iso, cutoff))
+        conn.execute("DELETE FROM sessions WHERE expires_at <= %s OR created_at <= %s", (now_iso, cutoff))
         conn.commit()
 
         row = conn.execute(
-            "SELECT s.token, s.expires_at, u.id AS user_id, u.username, u.email, u.role, u.is_active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?",
+            "SELECT s.token, s.expires_at, u.id AS user_id, u.username, u.email, u.role, u.is_active FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = %s",
             (token,),
         ).fetchone()
 
@@ -230,7 +248,7 @@ def delete_session(token: Optional[str]) -> None:
     if not token:
         return
     with get_connection() as conn:
-        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.execute("DELETE FROM sessions WHERE token = %s", (token,))
         conn.commit()
 
 
@@ -249,7 +267,7 @@ def list_users() -> list[dict]:
 
 def delete_user(user_id: int) -> None:
     with get_connection() as conn:
-        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = %s", (user_id,))
         conn.commit()
 
 
@@ -258,7 +276,7 @@ def save_incident(incident: dict) -> None:
         conn.execute(
             """
             INSERT INTO incidents (id, seg_id, location, incident_type, severity, status, payload_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT(id) DO UPDATE SET
                 seg_id=excluded.seg_id,
                 location=excluded.location,
@@ -329,7 +347,7 @@ def send_credentials_email(email: str, username: str, password: str) -> None:
 def add_incident_log(incident_id: str, message: str) -> None:
     with get_connection() as conn:
         conn.execute(
-            "INSERT INTO incident_logs (incident_id, timestamp, message) VALUES (?, ?, ?)",
+            "INSERT INTO incident_logs (incident_id, timestamp, message) VALUES (%s, %s, %s)",
             (incident_id, datetime.now().strftime("%H:%M"), message),
         )
         conn.commit()
@@ -371,7 +389,7 @@ def get_next_incident_id() -> str:
 
 def kick_user_sessions(user_id: int) -> None:
     with get_connection() as conn:
-        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM sessions WHERE user_id = %s", (user_id,))
         conn.commit()
 
 

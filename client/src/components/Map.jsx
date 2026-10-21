@@ -137,9 +137,16 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
 
   useEffect(() => {
     if (lmapRef.current || !containerRef.current) return
+    const bounds = [
+      [23.080, 72.500], // SouthWest
+      [23.350, 72.780]  // NorthEast
+    ]
     const map = L.map(containerRef.current, {
       center: CENTRE,
       zoom: 14,
+      minZoom: 12,
+      maxBounds: bounds,
+      maxBoundsViscosity: 1.0,
       zoomControl: true,
       attributionControl: false,
     })
@@ -542,7 +549,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
           placeholder="Search location..." 
           style={{ padding: '6px 12px', borderRadius: 4, border: '1px solid #ccc', fontSize: 13, minWidth: 200, outline: 'none', background: 'white' }}
         />
-        <button type="submit" style={{ padding: '6px 12px', background: '#2563eb', color: 'white', borderRadius: 4, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 'bold' }}>
+        <button type="submit" style={{ padding: '6px 12px', background: '#ea580c', color: 'white', borderRadius: 4, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 'bold' }}>
           Search
         </button>
       </form>

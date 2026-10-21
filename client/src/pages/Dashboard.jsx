@@ -3,7 +3,7 @@ import { useFeed } from '../hooks/useFeed.js'
 import { findNearest } from '../hooks/utils.js'
 import MapView from '../components/Map.jsx'
 import { API_BASE_URL } from '../config.js'
-import { Mic, MicOff, AlertTriangle } from 'lucide-react'
+import { Mic, MicOff, AlertTriangle, MessageSquare } from 'lucide-react'
 
 const API = API_BASE_URL
 const CHAT_STORAGE_KEY = 'MARGDARSHAK_CHAT_HISTORY'
@@ -56,7 +56,7 @@ function DebugPanel({ incidentId, enabled = true }) {
   }, [enabled, open, incidentId])
 
   useEffect(() => {
-    if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth' })
+    if (bottomRef.current) bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [log])
 
   return (
@@ -163,7 +163,7 @@ function IncidentCard({ inc, onAck, nearestHospital, nearestFireStation }) {
         )}
       </div>
 
-      <button className="mt-3 w-full rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-blue-700" onClick={() => onAck(inc.id)}>
+      <button className="mt-3 w-full rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-orange-700" onClick={() => onAck(inc.id)}>
         ACKNOWLEDGE
       </button>
     </div>
@@ -192,7 +192,7 @@ function RoadFeed({ segments }) {
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-5 shadow-md transition-all duration-200 hover:shadow-lg">
       <div className="text-lg font-semibold text-[var(--text)]">Top Congested Roads</div>
-      <div className="mt-1 text-sm text-slate-500">Live congestion ranking</div>
+      <div className="mt-1 text-sm text-stone-500">Live congestion ranking</div>
       <div className="mt-2 transition-all duration-300">
         {roads.map(({ name, seg }) => {
           const speed = Number(seg.speed || 0)
@@ -447,7 +447,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!isCopilotOpen) return
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [messages, isTyping, isCopilotOpen])
 
   useEffect(() => {
@@ -671,12 +671,17 @@ export default function Dashboard() {
 
   return (
     <div className='ai-page'>
-      <div className='relative z-10 dashboard-layout' style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 58px)', padding: 16, gap: 12, overflow: 'hidden' }}>
-        <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
-          <div className='sidebar' style={{ gap: 12, overflowY: 'auto' }}>
-
-            {/* Compact Incident Cards */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className='relative z-10 dashboard-layout' style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 1fr) 2.5fr', height: 'calc(100vh - 74px)', padding: 16, gap: 16, overflow: 'hidden' }}>
+        
+        {/* COLUMN 1: Context & State */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
+          {/* Active Incidents */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] shadow-sm flex flex-col overflow-hidden" style={{ flex: 1 }}>
+            <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', background: '#fafafa', fontSize: 12, fontWeight: 800, color: '#1e293b', letterSpacing: 1.5, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
+              ACTIVE INCIDENTS
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', letterSpacing: 0.5 }}>ACTIVE INCIDENTS</div>
               {incidents.length === 0 ? (
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 shadow-sm text-center">
@@ -750,31 +755,31 @@ export default function Dashboard() {
                 })
               )}
             </div>
-
-            {/* System Logs / Timeline */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 shadow-sm" style={{ display: 'flex', flexDirection: 'column', minHeight: 180, maxHeight: 220 }}>
-              <div className="text-sm font-bold text-[var(--text)]">System Logs</div>
-              <div className="mt-1 text-xs text-slate-500">Persistent incident lifecycle history</div>
-              <div className="mt-2 space-y-1.5 overflow-y-auto flex-1 text-xs text-[var(--text3)] font-mono" style={{ borderTop: '1px solid #f1f5f9', paddingTop: 8 }}>
-                {systemLogs.length === 0 ? (
-                  <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No logs recorded.</div>
-                ) : (
-                  systemLogs.map((log, index) => (
-                    <div key={index} style={{ display: 'flex', gap: 8, paddingBottom: 4, borderBottom: '1px solid #f8fafc' }}>
-                      <span style={{ color: '#94a3b8' }}>{log.timestamp}</span>
-                      <span style={{ fontWeight: 600, color: '#334155' }}>{log.message}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <RoadFeed segments={currentFrame || []} />
-            <DiversionList diversions={diversions} />
           </div>
 
-          <div className='main-area' style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
-            <div className='map-container rounded-xl border border-[var(--border)] bg-[var(--bg)] shadow-md' style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+          {/* System Logs */}
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] shadow-sm flex flex-col overflow-hidden" style={{ height: '35%' }}>
+            <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', background: '#fafafa' }}>
+              <div className="text-xs font-bold text-stone-800 uppercase tracking-wide">System Logs</div>
+            </div>
+            <div className="mt-2 space-y-1.5 overflow-y-auto flex-1 text-xs text-[var(--text3)] font-mono p-4">
+              {systemLogs.length === 0 ? (
+                <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No logs recorded.</div>
+              ) : (
+                systemLogs.map((log, index) => (
+                  <div key={index} style={{ display: 'flex', gap: 8, paddingBottom: 4, borderBottom: '1px solid #f8fafc' }}>
+                    <span style={{ color: '#94a3b8' }}>{log.timestamp}</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{log.message}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* COLUMN 2: Map & Feeds */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minHeight: 0 }}>
+          <div className='map-container rounded-3xl border border-[var(--border)] bg-[var(--bg)] shadow-md' style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
               <MapView
                 segments={currentFrame || []}
                 incident={activeIncident}
@@ -784,11 +789,18 @@ export default function Dashboard() {
                 selectedIncidentId={selectedIncidentId}
                 setSelectedIncidentId={setSelectedIncidentId}
               />
+
               {!isCopilotOpen && (
-                <button className='copilot-btn rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-blue-700' onClick={() => setIsCopilotOpen(true)}>Open AI CoPilot</button>
+                <button 
+                  className='absolute bottom-6 right-6 z-[2000] flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-white shadow-[0_8px_30px_rgb(234,88,12,0.4)] transition-all hover:scale-110 hover:bg-orange-700' 
+                  onClick={() => setIsCopilotOpen(true)}
+                  title="Open AI CoPilot"
+                >
+                  <MessageSquare size={24} />
+                </button>
               )}
 
-              <aside className={`chat-side-panel ${isCopilotOpen ? 'open' : 'closed'}`}>
+              <aside className={`chat-side-panel ${isCopilotOpen ? 'open' : 'closed'} rounded-l-3xl shadow-[-10px_0_30px_rgba(0,0,0,0.1)]`} style={{ position: 'absolute', right: 0, height: '100%', zIndex: 3000 }}>
                 <div className='chat-head'>
                   <div>
                     <div className='chat-title'>MargDarshak CoPilot</div>
@@ -862,11 +874,19 @@ export default function Dashboard() {
                   <button className='chat-send-btn' onClick={sendMessage} disabled={!chatInput.trim() || isTyping}>Send</button>
                 </div>
               </aside>
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, height: '28%', minHeight: '180px' }}>
+            <div className="rounded-2xl border border-[var(--border)] shadow-sm bg-[var(--bg)] overflow-hidden flex flex-col">
+               <RoadFeed segments={currentFrame || []} />
             </div>
+            <div className="rounded-2xl border border-[var(--border)] shadow-sm bg-[var(--bg)] overflow-hidden flex flex-col">
+               <DiversionList diversions={diversions} />
             </div>
           </div>
-
+        </div>
       </div>
+
       {pendingSegment && (
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/60 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-6 shadow-2xl">
@@ -877,14 +897,14 @@ export default function Dashboard() {
             <p className="mt-3 text-sm text-[var(--text3)]">
               You are about to report a traffic incident on:
             </p>
-            <div className="mt-2 rounded-lg bg-slate-50 p-3 border border-slate-100">
+            <div className="mt-2 rounded-lg bg-stone-50 p-3 border border-stone-100">
               <div className="text-sm font-semibold text-[var(--text)]">{pendingSegment.street_name || 'Unnamed Segment'}</div>
-              <div className="text-xs text-slate-500 mt-0.5">Segment ID: {pendingSegment.seg_id}</div>
-              <div className="text-xs text-slate-500">Live Congestion: {Number(pendingSegment.speed || 0) < 20 ? 'Severe' : Number(pendingSegment.speed || 0) <= 40 ? 'Moderate' : 'Light'}</div>
+              <div className="text-xs text-stone-500 mt-0.5">Segment ID: {pendingSegment.seg_id}</div>
+              <div className="text-xs text-stone-500">Live Congestion: {Number(pendingSegment.speed || 0) < 20 ? 'Severe' : Number(pendingSegment.speed || 0) <= 40 ? 'Moderate' : 'Light'}</div>
             </div>
             
             <div className="mt-4">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Incident Type</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-stone-500">Incident Type</label>
               <select
                 value={incidentType}
                 onChange={(e) => setIncidentType(e.target.value)}
@@ -896,7 +916,7 @@ export default function Dashboard() {
             </div>
 
             <div className="mt-4">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Severity</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-stone-500">Severity</label>
               <select
                 value={incidentSeverity}
                 onChange={(e) => setIncidentSeverity(Number(e.target.value))}
@@ -915,13 +935,13 @@ export default function Dashboard() {
               </div>
             )}
 
-            <p className="mt-4 text-xs text-slate-500">
+            <p className="mt-4 text-xs text-stone-500">
               This will pause playback and calculate AI response guidance for the command center.
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 type="button"
-                className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-sm font-medium text-[var(--text2)] hover:bg-slate-50 transition-colors"
+                className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-sm font-medium text-[var(--text2)] hover:bg-stone-50 transition-colors"
                 onClick={() => setPendingSegment(null)}
               >
                 Cancel
@@ -931,7 +951,7 @@ export default function Dashboard() {
                 disabled={!!existingActiveIncident}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold text-white shadow-md transition-all ${
                   existingActiveIncident
-                    ? 'bg-slate-400 cursor-not-allowed opacity-60'
+                    ? 'bg-stone-400 cursor-not-allowed opacity-60'
                     : 'bg-red-600 hover:bg-red-700 hover:scale-105 active:scale-95'
                 }`}
                 onClick={async () => {

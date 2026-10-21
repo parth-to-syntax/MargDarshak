@@ -11,6 +11,76 @@ import redis
 
 from router import find_diversion_routes, build_live_graph
 from auth import save_incident, add_incident_log
+import numpy as np
+
+# --- RAG Setup (Standard Operating Procedures) ---
+SOP_DOCUMENTS = [
+    "CHEMICAL_SPILL: If a chemical spill occurs on a major highway (like GH Road), immediately close all lanes within a 1km radius and dispatch Hazmat.",
+    "ACCIDENT: For severe accidents (severity 3), extend green lights on parallel arterial roads by 30 seconds to flush diverted traffic.",
+    "CONGESTION: If traffic congestion exceeds 80% capacity on CH Road, activate VMS boards redirecting to KH Road.",
+    "ROAD_CLOSED: When a road is fully closed, always prioritize diversion to 'trunk' or 'primary' roads, avoiding 'residential'.",
+]
+
+# Lazily load embedding model
+_embedding_model = None
+def get_embedding_model():
+    global _embedding_model
+    if _embedding_model is None:
+        try:
+            from sentence_transformers import SentenceTransformer
+            # all-MiniLM-L6-v2 produces a 384-dimensional vector
+            _embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+        except ImportError:
+            pass
+    return _embedding_model
+
+def retrieve_sops(query: str, top_k: int = 1) -> list[str]:
+    """
+    RAG Retrieval Step: Uses Pinecone Vector DB if configured, 
+    otherwise falls back to basic keyword overlap.
+    """
+    pinecone_key = os.getenv("PINECONE_API_KEY")
+    model = get_embedding_model()
+    
+    if pinecone_key and model is not None:
+        try:
+            from pinecone import Pinecone
+            # 1. Initialize Pinecone client
+            pc = Pinecone(api_key=pinecone_key)
+            index = pc.Index("margdarshak-sops")
+            
+            # 2. Convert user query to Vector (384 dimensions)
+            query_vector = model.encode(query).tolist()
+            
+            # 3. Perform Semantic Search (Cosine Similarity)
+            result = index.query(
+                vector=query_vector, 
+                top_k=top_k, 
+                include_metadata=True
+            )
+            
+            # 4. Extract retrieved SOP text
+            matches = []
+            for match in result.get('matches', []):
+                if 'text' in match.metadata:
+                    matches.append(match.metadata['text'])
+            
+            if matches:
+                print(f"[RAG] Successfully retrieved from Pinecone!")
+                return matches
+                
+        except Exception as e:
+            print(f"[RAG] Pinecone retrieval failed: {e}. Falling back to lexical search.")
+            
+    # --- Fallback: Lexical Keyword Match ---
+    query_lower = query.lower()
+    scored = []
+    for doc in SOP_DOCUMENTS:
+        score = sum(1 for word in query_lower.split() if word in doc.lower())
+        scored.append((score, doc))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [doc for score, doc in scored[:top_k]]
+# -------------------------------------------------
 
 load_dotenv(override=True)
 GROQ_MODEL = os.getenv("GROQ_MODEL", "groq/compound-mini")
@@ -116,6 +186,9 @@ def build_incident_prompt(incident: dict,
             f"{mins}m {secs}s | max load {load}% capacity"
         )
 
+    retrieved_sops = retrieve_sops(f"{incident['type']} {incident['location']}")
+    sop_context = "\n".join(retrieved_sops)
+
     user_content = f"""LIVE INCIDENT REPORT — Gandhinagar Traffic Management
 =====================================================
 Incident type    : {incident['type']} (severity {incident.get('severity', 1)}/3)
@@ -130,9 +203,13 @@ LIVE NETWORK STATE (current frame readings):
 COMPUTED DIVERSION CANDIDATES (BPR load-weighted A*):
 {chr(10).join(route_lines) if route_lines else '  No viable routes computed'}
 
+RELEVANT CITY SOP (RAG Context):
+{sop_context}
+
 Generate the four-part JSON response now.
 Use only real Gandhinagar road names.
-Be specific about intersections for signal retiming."""
+Be specific about intersections for signal retiming.
+Adhere strictly to the SOP provided above."""
 
     return [
         {"role": "system", "content": SYSTEM_PROMPT},

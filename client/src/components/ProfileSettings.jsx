@@ -162,10 +162,10 @@ export default function ProfileSettings() {
   }
 
   const profileSummary = (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-      <div className="font-semibold text-slate-900">{userName}</div>
+    <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-600">
+      <div className="font-semibold text-stone-900">{userName}</div>
       <div>{userEmail}</div>
-      <div className="mt-1 uppercase tracking-wide text-slate-500">Role: {userRole}</div>
+      <div className="mt-1 uppercase tracking-wide text-stone-500">Role: {userRole}</div>
     </div>
   )
 
@@ -197,9 +197,9 @@ export default function ProfileSettings() {
       {open && (
         <div className="avatar-dropdown absolute right-0 mt-2 w-72 origin-top-right rounded-lg border border-gray-200 bg-white p-3 shadow-lg z-[9999] animate-dropdown-in" onMouseDown={(event) => event.stopPropagation()}>
           <div className="dropdown-profile rounded-md border border-gray-200 bg-white p-3 mb-3">
-            <div className="dropdown-profile-name text-sm font-semibold text-slate-900">{userName}</div>
-            <div className="dropdown-profile-email text-xs text-slate-500">{userEmail}</div>
-            <div className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+            <div className="dropdown-profile-name text-sm font-semibold text-stone-900">{userName}</div>
+            <div className="dropdown-profile-email text-xs text-stone-500">{userEmail}</div>
+            <div className="mt-2 inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-stone-600">
               {userRole}
             </div>
           </div>
@@ -211,7 +211,7 @@ export default function ProfileSettings() {
               {isAdmin && (
                 <button
                   type="button"
-                  className="w-full rounded-md border border-slate-200 px-3 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="w-full rounded-md border border-stone-200 px-3 py-2 text-center text-sm font-medium text-stone-700 hover:bg-stone-50 transition-colors"
                   onMouseDown={(event) => event.stopPropagation()}
                   onClick={() => setPanel('users')}
                 >
@@ -219,7 +219,7 @@ export default function ProfileSettings() {
                 </button>
               )}
 
-              <div className="border-t border-slate-100 pt-2">
+              <div className="border-t border-stone-100 pt-2">
                 <button
                   type="button"
                   className="w-full rounded-md bg-red-50 hover:bg-red-100 px-3 py-2 text-center text-sm font-bold text-red-600 transition-colors duration-150"
@@ -234,8 +234,8 @@ export default function ProfileSettings() {
 
           {panel === 'users' && isAdmin && (
             <div className="mt-2 space-y-3">
-              <form className="space-y-2 rounded-lg border border-slate-200 bg-white p-3" onSubmit={createUser}>
-                <div className="text-sm font-semibold text-slate-900">Create account</div>
+              <form className="space-y-2 rounded-lg border border-stone-200 bg-white p-3" onSubmit={createUser}>
+                <div className="text-sm font-semibold text-stone-900">Create account</div>
                 <input
                   className="settings-input"
                   value={createForm.username}
@@ -257,7 +257,7 @@ export default function ProfileSettings() {
                   <option value="officer">Officer</option>
                   <option value="admin">Admin</option>
                 </select>
-                <label className="flex items-center gap-2 text-xs text-slate-600">
+                <label className="flex items-center gap-2 text-xs text-stone-600">
                   <input
                     type="checkbox"
                     checked={createForm.send_email}
@@ -270,8 +270,8 @@ export default function ProfileSettings() {
 
               {message && <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">{message}</div>}
 
-              <div className="rounded-lg border border-slate-200 bg-white p-3">
-                <div className="text-sm font-semibold text-slate-900 mb-2">Users</div>
+              <div className="rounded-lg border border-stone-200 bg-white p-3">
+                <div className="text-sm font-semibold text-stone-900 mb-2">Users</div>
                 <input
                   className="settings-input mb-3"
                   value={userSearch}
@@ -281,19 +281,19 @@ export default function ProfileSettings() {
                   }}
                   placeholder="Search users..."
                 />
-                <div className="space-y-2 text-xs text-slate-600">
+                <div className="space-y-2 text-xs text-stone-600">
                   {loadingUsers ? (
                     <div>Loading users...</div>
                   ) : users.length === 0 ? (
                     <div>No users found.</div>
                   ) : (
                     users.map((user) => (
-                      <div key={user.id} className="flex items-center justify-between rounded-md bg-slate-50 px-2 py-2">
+                      <div key={user.id} className="flex items-center justify-between rounded-md bg-stone-50 px-2 py-2">
                         <div>
-                          <div className="font-semibold text-slate-900">{user.username}</div>
-                          <div className="text-[10px] text-slate-500">{user.email || 'No email set'}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
-                            Role: <span className="font-bold">{user.role}</span> | Status: <span className={user.is_active ? 'text-emerald-600 font-bold' : 'text-slate-400 font-bold'}>{user.is_active ? 'Active' : 'Inactive'}</span>
+                          <div className="font-semibold text-stone-900">{user.username}</div>
+                          <div className="text-[10px] text-stone-500">{user.email || 'No email set'}</div>
+                          <div className="text-[10px] text-stone-500 mt-0.5">
+                            Role: <span className="font-bold">{user.role}</span> | Status: <span className={user.is_active ? 'text-emerald-600 font-bold' : 'text-stone-400 font-bold'}>{user.is_active ? 'Active' : 'Inactive'}</span>
                           </div>
                         </div>
                         <button
@@ -317,23 +317,23 @@ export default function ProfileSettings() {
                       type="button"
                       disabled={userPage <= 1}
                       onClick={() => setUserPage(p => Math.max(1, p - 1))}
-                      style={{ background: 'none', border: 'none', color: userPage <= 1 ? '#cbd5e1' : '#2563eb', cursor: 'pointer', fontWeight: 'bold' }}
+                      style={{ background: 'none', border: 'none', color: userPage <= 1 ? '#cbd5e1' : '#ea580c', cursor: 'pointer', fontWeight: 'bold' }}
                     >
                       &larr; Prev
                     </button>
-                    <span className="text-slate-500">Page {userPage} of {totalUserPages}</span>
+                    <span className="text-stone-500">Page {userPage} of {totalUserPages}</span>
                     <button
                       type="button"
                       disabled={userPage >= totalUserPages}
                       onClick={() => setUserPage(p => Math.min(totalUserPages, p + 1))}
-                      style={{ background: 'none', border: 'none', color: userPage >= totalUserPages ? '#cbd5e1' : '#2563eb', cursor: 'pointer', fontWeight: 'bold' }}
+                      style={{ background: 'none', border: 'none', color: userPage >= totalUserPages ? '#cbd5e1' : '#ea580c', cursor: 'pointer', fontWeight: 'bold' }}
                     >
                       Next &rarr;
                     </button>
                   </div>
                 )}
 
-                <button type="button" className="mt-4 w-full rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" onClick={() => setPanel('profile')}>
+                <button type="button" className="mt-4 w-full rounded-md border border-stone-200 px-3 py-2 text-sm text-stone-700 hover:bg-stone-50" onClick={() => setPanel('profile')}>
                   Back
                 </button>
               </div>

@@ -19,8 +19,8 @@ function KpiCard({ title, value, icon: Icon, accentClass }) {
         <Icon size={26} strokeWidth={2.5} />
       </div>
       <div>
-        <p className="text-sm font-semibold uppercase tracking-wide text-slate-500">{title}</p>
-        <p className="mt-1 text-3xl font-bold text-slate-900">{value}</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">{title}</p>
+        <p className="mt-1 text-3xl font-bold text-stone-900">{value}</p>
       </div>
     </article>
   )
@@ -29,8 +29,8 @@ function KpiCard({ title, value, icon: Icon, accentClass }) {
 function SectionCard({ title, subtitle, children }) {
   return (
     <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-md overflow-hidden transition-all duration-200 hover:shadow-lg">
-      <h2 className="text-xl font-semibold text-slate-900">{title}</h2>
-      {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+      <h2 className="text-xl font-semibold text-stone-900">{title}</h2>
+      {subtitle && <p className="mt-1 text-sm text-stone-500">{subtitle}</p>}
       <div className="mt-5">{children}</div>
     </article>
   )
@@ -215,8 +215,8 @@ export default function Insights() {
       <main className="mx-auto w-full max-w-7xl px-6 py-8">
         <header className="mb-8 rounded-xl border border-gray-200 bg-white p-5 shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Traffic Insights & Analytics</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-2xl font-bold text-stone-900">Traffic Insights & Analytics</h1>
+            <p className="mt-1 text-sm text-stone-500">
               Deep dive into macro network performance, road stress levels, and incident impact.
             </p>
           </div>
@@ -231,8 +231,8 @@ export default function Insights() {
 
 
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-          <KpiCard title="Total Vehicles" value={feedMetrics.total_vehicles || 0} icon={Car} accentClass="bg-blue-100 text-blue-600" />
-          <KpiCard title="Avg Speed" value={Math.round(currentSpeed)} icon={Gauge} accentClass="bg-blue-100 text-blue-600" />
+          <KpiCard title="Total Vehicles" value={feedMetrics.total_vehicles || 0} icon={Car} accentClass="bg-orange-100 text-orange-600" />
+          <KpiCard title="Avg Speed" value={Math.round(currentSpeed)} icon={Gauge} accentClass="bg-orange-100 text-orange-600" />
           <KpiCard title="Incident Segments" value={feedMetrics.incident_count || 0} icon={Siren} accentClass="bg-red-100 text-red-600" />
         </section>
 
@@ -290,8 +290,8 @@ export default function Insights() {
         <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <SectionCard title="Road-Wise Analysis" subtitle="Aggregated metrics by street">
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-600">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <table className="w-full text-left text-sm text-stone-600">
+                <thead className="bg-stone-50 text-xs uppercase text-stone-500">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Street Name</th>
                     <th className="px-4 py-3 font-semibold">Segments</th>
@@ -302,8 +302,8 @@ export default function Insights() {
                   {Object.values(byRoad).sort((a,b) => (b.loadTotal / b.count) - (a.loadTotal / a.count)).slice(0, 10).map((road, idx) => {
                     const l = Math.round(road.loadTotal / road.count)
                     return (
-                      <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-3 font-medium text-slate-800">{road.road}</td>
+                      <tr key={idx} className="hover:bg-stone-50 transition-colors">
+                        <td className="px-4 py-3 font-medium text-stone-800">{road.road}</td>
                         <td className="px-4 py-3">{road.count}</td>
                         <td className="px-4 py-3">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${l > 60 ? 'bg-red-100 text-red-700' : l > 30 ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'}`}>
@@ -320,8 +320,8 @@ export default function Insights() {
 
           <SectionCard title="Segment-Wise Analysis" subtitle="Most critical individual road segments">
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full text-left text-sm text-slate-600">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <table className="w-full text-left text-sm text-stone-600">
+                <thead className="bg-stone-50 text-xs uppercase text-stone-500">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Seg ID</th>
                     <th className="px-4 py-3 font-semibold">Road</th>
@@ -339,9 +339,9 @@ export default function Insights() {
                     .sort((a, b) => b.load - a.load)
                     .slice(0, 10)
                     .map((seg, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50 transition-colors">
+                      <tr key={idx} className="hover:bg-stone-50 transition-colors">
                         <td className="px-4 py-3 font-mono text-xs">{seg.id}</td>
-                        <td className="px-4 py-3 font-medium text-slate-800">{seg.road}</td>
+                        <td className="px-4 py-3 font-medium text-stone-800">{seg.road}</td>
                         <td className="px-4 py-3">{seg.type}</td>
                         <td className="px-4 py-3">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${seg.load > 60 ? 'bg-red-100 text-red-700' : seg.load > 30 ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'}`}>
