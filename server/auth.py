@@ -2,10 +2,19 @@ import hashlib
 import json
 import os
 import secrets
-import psycopg2
-from psycopg2.extras import RealDictCursor
-import psycopg2.pool
+from dotenv import load_dotenv
+
+load_dotenv(override=True)
+
+try:
+    import psycopg2
+    from psycopg2.extras import RealDictCursor
+    import psycopg2.pool
+    HAS_PSYCOPG2 = True
+except ImportError:
+    HAS_PSYCOPG2 = False
 import smtplib
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -13,77 +22,238 @@ from typing import Optional
 
 DB_PATH = Path(__file__).with_name("margdarshak.db")
 
+DATABASE_URL = (
+    os.getenv("DATABASE_URL")
+    or os.getenv("DATABASE_INTERNAL_URL")
+    or os.getenv("POSTGRES_URL")
+    or os.getenv("POSTGRESQL_URL")
+    or ""
+).strip()
 
-def _column_exists(conn, table: str, column: str) -> bool:
-    rows = conn.execute("SELECT column_name FROM information_schema.columns WHERE table_name=%s", (table,)).fetchall()
-    return any(row['column_name'] == column for row in rows)
+pool = None
+DB_MODE = "sqlite"
+
+if HAS_PSYCOPG2:
+    try:
+        if DATABASE_URL:
+            dsn = DATABASE_URL
+            if dsn.startswith("postgres://"):
+                dsn = "postgresql://" + dsn[len("postgres://"):]
+            pool = psycopg2.pool.SimpleConnectionPool(
+                minconn=1,
+                maxconn=20,
+                dsn=dsn,
+                sslmode=os.getenv("PGSSLMODE", "prefer"),
+                connect_timeout=5,
+            )
+            DB_MODE = "postgres"
+            print(f"[auth] Connected to PostgreSQL via DATABASE_URL (pool initialized).")
+        else:
+            pg_host = os.getenv("DB_HOST") or os.getenv("PGHOST")
+            pg_port = os.getenv("DB_PORT") or os.getenv("PGPORT")
+            pg_user = os.getenv("DB_USER") or os.getenv("PGUSER")
+            pg_pass = os.getenv("DB_PASSWORD") or os.getenv("PGPASSWORD")
+            pg_db   = os.getenv("DB_NAME") or os.getenv("PGDATABASE")
+
+            is_render = bool(os.getenv("RENDER"))
+            if not is_render or pg_host:
+                target_host = pg_host or "127.0.0.1"
+                target_port = int(pg_port or 5433)
+                target_user = pg_user or "margdarshak"
+                target_pass = pg_pass or "margdarshak_password"
+                target_db   = pg_db or "margdarshak_db"
+
+                pool = psycopg2.pool.SimpleConnectionPool(
+                    minconn=1,
+                    maxconn=20,
+                    host=target_host,
+                    port=target_port,
+                    user=target_user,
+                    password=target_pass,
+                    dbname=target_db,
+                    connect_timeout=3,
+                )
+                DB_MODE = "postgres"
+                print(f"[auth] Connected to PostgreSQL at {target_host}:{target_port}/{target_db} (pool initialized).")
+            else:
+                print("[auth] Running on Render without DATABASE_URL. Using SQLite.")
+    except Exception as exc:
+        print(f"[auth] PostgreSQL connection failed: {exc}")
+        print(f"[auth] Falling back to SQLite database at {DB_PATH}.")
+        pool = None
+        DB_MODE = "sqlite"
 
 
+class PostgresConnWrapper:
+    def __init__(self, conn, pool):
+        self.conn = conn
+        self.pool = pool
 
-pool = psycopg2.pool.SimpleConnectionPool(1, 20, host="127.0.0.1", port=5433, user="margdarshak", password="margdarshak_password", dbname="margdarshak_db")
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.pool and self.conn:
+            self.pool.putconn(self.conn)
+
+    def execute(self, query, vars=None):
+        adapted_query = query.replace("?", "%s")
+        cur = self.conn.cursor(cursor_factory=RealDictCursor)
+        if vars is not None:
+            cur.execute(adapted_query, vars)
+        else:
+            cur.execute(adapted_query)
+        return cur
+
+    def commit(self):
+        self.conn.commit()
+
+
+class SQLiteConnWrapper:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if self.conn:
+            self.conn.close()
+
+    def execute(self, query, vars=None):
+        adapted_query = query.replace("%s", "?")
+        cur = self.conn.cursor()
+        if vars is not None:
+            cur.execute(adapted_query, vars)
+        else:
+            cur.execute(adapted_query)
+        return cur
+
+    def commit(self):
+        self.conn.commit()
+
 
 def get_connection():
-    conn = pool.getconn()
-    # To mimic context manager and row_factory
-    class ConnWrapper:
-        def __init__(self, conn):
-            self.conn = conn
-        def __enter__(self):
-            return self
-        def __exit__(self, exc_type, exc_val, exc_tb):
-            pool.putconn(self.conn)
-        def execute(self, query, vars=None):
-            cur = self.conn.cursor(cursor_factory=RealDictCursor)
-            cur.execute(query, vars)
-            return cur
-        def commit(self):
-            self.conn.commit()
-    return ConnWrapper(conn)
+    if DB_MODE == "postgres" and pool is not None:
+        conn = pool.getconn()
+        return PostgresConnWrapper(conn, pool)
+    else:
+        conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return SQLiteConnWrapper(conn)
+
+
+def _column_exists(conn, table: str, column: str) -> bool:
+    if DB_MODE == "postgres":
+        rows = conn.execute("SELECT column_name FROM information_schema.columns WHERE table_name=%s", (table,)).fetchall()
+        return any(row['column_name'] == column for row in rows)
+    else:
+        rows = conn.execute(f"PRAGMA table_info({table})").fetchall()
+        return any(row['name'] == column or row[1] == column for row in rows)
 
 
 
 def init_db() -> None:
     with get_connection() as conn:
-        
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id SERIAL PRIMARY KEY,
-                username TEXT UNIQUE NOT NULL,
-                email TEXT,
-                role TEXT NOT NULL CHECK(role IN ('admin', 'officer')),
-                password_hash TEXT NOT NULL,
-                is_active INTEGER NOT NULL DEFAULT 1,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS sessions (
-                id SERIAL PRIMARY KEY,
-                token TEXT UNIQUE NOT NULL,
-                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                expires_at TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS incidents (
-                id TEXT PRIMARY KEY,
-                seg_id TEXT NOT NULL,
-                location TEXT NOT NULL,
-                incident_type TEXT NOT NULL,
-                severity INTEGER NOT NULL,
-                status TEXT NOT NULL,
-                payload_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS incident_logs (
-                id SERIAL PRIMARY KEY,
-                incident_id TEXT NOT NULL,
-                timestamp TEXT NOT NULL,
-                message TEXT NOT NULL
-            );
-            """
-        )
+        if DB_MODE == "postgres":
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id SERIAL PRIMARY KEY,
+                    username TEXT UNIQUE NOT NULL,
+                    email TEXT,
+                    role TEXT NOT NULL CHECK(role IN ('admin', 'officer')),
+                    password_hash TEXT NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    id SERIAL PRIMARY KEY,
+                    token TEXT UNIQUE NOT NULL,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    expires_at TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incidents (
+                    id TEXT PRIMARY KEY,
+                    seg_id TEXT NOT NULL,
+                    location TEXT NOT NULL,
+                    incident_type TEXT NOT NULL,
+                    severity INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incident_logs (
+                    id SERIAL PRIMARY KEY,
+                    incident_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    message TEXT NOT NULL
+                );
+                """
+            )
+        else:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT NULL,
+                    email TEXT,
+                    role TEXT NOT NULL CHECK(role IN ('admin', 'officer')),
+                    password_hash TEXT NOT NULL,
+                    is_active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS sessions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    token TEXT UNIQUE NOT NULL,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    expires_at TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incidents (
+                    id TEXT PRIMARY KEY,
+                    seg_id TEXT NOT NULL,
+                    location TEXT NOT NULL,
+                    incident_type TEXT NOT NULL,
+                    severity INTEGER NOT NULL,
+                    status TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS incident_logs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    incident_id TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    message TEXT NOT NULL
+                );
+                """
+            )
         conn.commit()
 
         if not _column_exists(conn, "users", "email"):
@@ -151,10 +321,12 @@ def create_user(
             """
             INSERT INTO users (username, email, role, password_hash, is_active, created_at)
             VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id
             """,
             (username.lower(), email.lower(), role.lower(), password_hash, 1 if is_active else 0, now),
         )
-        user_id = cursor.lastrowid
+        row = cursor.fetchone()
+        user_id = row["id"] if row else getattr(cursor, "lastrowid", None)
         conn.commit()
 
     if send_email:
