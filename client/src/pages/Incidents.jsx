@@ -37,14 +37,14 @@ function StatusBadge({ status }) {
 
 function KpiCard({ title, value, icon: Icon, accentClass }) {
   return (
-    <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-md transition-all duration-200 hover:-translate-y-1 hover:shadow-lg">
+    <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">{title}</p>
-        <span className={`inline-flex h-10 w-10 items-center justify-center rounded-lg ${accentClass}`}>
-          <Icon className="h-5 w-5" />
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">{title}</p>
+        <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${accentClass}`}>
+          <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-4 text-2xl font-bold text-stone-900">{value}</p>
+      <p className="mt-2.5 text-xl font-bold text-stone-900">{value}</p>
     </article>
   )
 }
@@ -82,21 +82,18 @@ export default function Incidents() {
   return (
     <div className="ai-page">
       <main className="mx-auto w-full max-w-7xl px-6 py-8">
-        <header className="mb-8 rounded-xl border border-gray-200 bg-white p-5 shadow-md">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <header className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-md">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-stone-900">Incident Command Center</h1>
-              <p className="mt-1 text-sm text-stone-500">
+              <h1 className="text-lg font-bold tracking-tight text-stone-900">Incident Command Center</h1>
+              <p className="mt-1 text-xs text-stone-500">
                 Monitor, manage, and respond to live incidents in real time.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button className="rounded-lg bg-orange-600 px-5 py-3 text-lg font-semibold text-white shadow-md transition hover:scale-105 hover:bg-orange-700">
-                {/* Removed 'Add Report Incident' button as per requirements */}
-              </button>
               <select
-                className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700"
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
               >
@@ -108,8 +105,8 @@ export default function Incidents() {
           </div>
         </header>
 
-        <section className="mb-6 rounded-xl border border-orange-100 bg-orange-50 p-4 shadow-sm">
-          <p className="text-sm font-semibold text-orange-900">{quickSummaryText}</p>
+        <section className="mb-5 rounded-xl border border-orange-100 bg-orange-50 px-4 py-3 shadow-sm">
+          <p className="text-xs font-semibold text-orange-900">{quickSummaryText}</p>
         </section>
 
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">

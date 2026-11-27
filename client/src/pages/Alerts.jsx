@@ -24,19 +24,19 @@ function HeaderCard({ activeInc, statusTag }) {
     <header className="rounded-xl border border-gray-200 bg-white p-5 shadow-md transition-all duration-200 hover:shadow-lg">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-stone-900">Alert Command Center</h1>
-          <p className="mt-1 text-sm text-stone-500">Generate and manage multi-channel traffic alerts.</p>
+          <h1 className="text-lg font-bold tracking-tight text-stone-900">Alert Command Center</h1>
+          <p className="mt-1 text-xs text-stone-500">Generate and manage multi-channel traffic alerts.</p>
         </div>
       </div>
 
       {activeInc && (
-        <div className="mt-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
-              <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> INCIDENT
+        <div className="mt-4 rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" /> INCIDENT
             </span>
-            <span className="text-base font-semibold text-stone-800">{friendlyName} · {activeInc.location}</span>
-            <span className="rounded-full bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-700">{statusTag}</span>
+            <span className="text-sm font-semibold text-stone-800">{friendlyName} · {activeInc.location}</span>
+            <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700">{statusTag}</span>
           </div>
         </div>
       )}
@@ -53,7 +53,7 @@ function AlertCard({ channel, icon, text = '', onTextChange, onPublish, incident
 
   return (
     <article className="rounded-xl border border-gray-200 bg-white p-5 shadow-md transition-all duration-200 hover:shadow-lg">
-      <div className="flex items-center justify-between text-base font-semibold text-stone-800">
+      <div className="flex items-center justify-between text-sm font-semibold text-stone-800">
         <div className="flex flex-wrap items-center gap-2">
           {icon} {channel}
         </div>
@@ -67,7 +67,7 @@ function AlertCard({ channel, icon, text = '', onTextChange, onPublish, incident
               if (edgeVoice) utterance.voice = edgeVoice;
               window.speechSynthesis.speak(utterance);
             }}
-            className="flex items-center gap-1 rounded bg-stone-100 px-2 py-1 text-xs font-semibold text-stone-600 transition hover:bg-stone-200 hover:text-stone-800"
+            className="flex items-center gap-1 rounded bg-stone-100 px-2 py-1 text-[11px] font-semibold text-stone-600 transition hover:bg-stone-200 hover:text-stone-800"
             title="Read out loud (Edge TTS)"
           >
             🔊 Play TTS
@@ -75,12 +75,12 @@ function AlertCard({ channel, icon, text = '', onTextChange, onPublish, incident
         )}
       </div>
       <textarea
-        className="mt-3 min-h-[110px] w-full rounded-lg border border-gray-200 bg-stone-50 p-3 text-base text-stone-700"
+        className="mt-3 min-h-[100px] w-full rounded-lg border border-gray-200 bg-stone-50 p-3 text-xs leading-relaxed text-stone-700"
         value={safeText}
         onChange={(event) => onTextChange(event.target.value)}
         placeholder={`Write ${channel} alert copy...`}
       />
-      <div className="mt-2 text-sm text-stone-500">{safeText.length} / {MAX}</div>
+      <div className="mt-2 text-[11px] text-stone-500">{safeText.length} / {MAX}</div>
       <div className="mt-2 h-1.5 rounded-full bg-stone-200">
         <div className="h-1.5 rounded-full bg-orange-500" style={{ width: `${pct}%` }} />
       </div>
@@ -184,15 +184,15 @@ export default function Alerts() {
           <AlertCard channel="SOCIAL" icon={<Activity size={16} />} text={texts.SOCIAL} onTextChange={(value) => setTexts((prev) => ({ ...prev, SOCIAL: value }))} onPublish={handlePublish} incidentId={activeInc?.id || ''} />
         </section>
 
-        <section className="mt-8 rounded-xl border border-gray-200 bg-white p-5 shadow-md">
-          <h3 className="text-xl font-semibold text-stone-900">Publish Log</h3>
+        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-md">
+          <h3 className="text-sm font-semibold text-stone-900">Publish Log</h3>
           {log.length === 0 ? (
-            <p className="mt-3 text-base text-stone-500">No alerts published yet.</p>
+            <p className="mt-2 text-xs text-stone-500">No alerts published yet.</p>
           ) : (
-            <div className="mt-4 space-y-3">
+            <div className="mt-3 space-y-2.5">
               {log.map((entry, index) => (
                 <div key={index} className="rounded-lg border border-gray-200 bg-white p-3">
-                  <div className="flex flex-wrap items-center gap-2 text-sm text-stone-500">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
                     <span className={`rounded-full px-2 py-0.5 font-semibold ${
                       entry.status === 'success' ? 'bg-emerald-100 text-emerald-700' : 
                       entry.status === 'log_only' ? 'bg-orange-100 text-orange-700' : 
@@ -203,7 +203,7 @@ export default function Alerts() {
                     <span>{entry.time}</span>
                     <span className="font-mono">{entry.incident_id}</span>
                   </div>
-                  <p className="mt-2 text-base text-stone-800">{entry.message}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-stone-800">{entry.message}</p>
                 </div>
               ))}
             </div>

@@ -254,29 +254,29 @@ export default function Radio() {
   }
 
   return (
-    <div className="ai-page text-lg">
-      <main className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-6 py-10 lg:grid-cols-[1.1fr_1fr]">
-        <section>
-          <header className="mb-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-base font-semibold text-stone-600 shadow-sm">
-              <RadioTower className="h-4 w-4" />
+    <div className="ai-page">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-5 px-5 py-6 lg:grid-cols-[0.88fr_1.32fr] lg:items-start">
+        <section className="space-y-4">
+          <header>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#29383c] bg-[#11191d] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#68e6c1]">
+              <RadioTower className="h-3 w-3" />
               Ground Radio Simulation
             </div>
-            <h1 className="mt-4 text-2xl font-bold text-stone-900">
+            <h1 className="mt-2.5 text-lg font-semibold tracking-tight text-[#edf5f2]">
               Voice Command Hub
             </h1>
-            <p className="mt-1 max-w-3xl text-sm text-stone-500">
-              Hold any channel mic to capture audio and register an incident directly from speech.
+            <p className="mt-1 text-xs leading-relaxed text-[#849792]">
+              Hold the channel mic to capture audio and register an incident directly from speech.
             </p>
           </header>
 
           {errorMessage && (
-            <div className="mb-6 rounded-xl border border-red-200 bg-white p-4 text-sm font-medium text-red-600">
+            <div className="rounded-xl border border-red-500/30 bg-red-950/30 px-3.5 py-2.5 text-xs font-medium text-red-300">
               {errorMessage}
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             {CHANNELS.map((channel) => {
               const Icon = channel.icon
               const status = getChannelStatus(channel.id)
@@ -286,40 +286,61 @@ export default function Radio() {
               return (
                 <article
                   key={channel.id}
-                  className="min-h-[200px] rounded-xl border border-gray-200 bg-white p-6 shadow-md transition-all duration-200 hover:shadow-lg"
+                  className="rounded-2xl border border-[#29383c] bg-[#11191d] p-5 shadow-lg transition-all duration-200 hover:border-[#34474a]"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg" style={{ backgroundColor: `${channel.color}20`, color: channel.color }}>
-                        <Icon className="h-5 w-5" />
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${channel.color}20`, color: channel.color }}
+                      >
+                        <Icon className="h-4 w-4" />
                       </span>
                       <div>
-                        <h2 className="text-lg font-semibold text-stone-900">{channel.name}</h2>
-                        <p className="text-sm text-stone-500">Press and hold to transmit incident details.</p>
+                        <h2 className="text-sm font-semibold text-[#e8f1ee]">{channel.name}</h2>
+                        <p className="mt-0.5 text-xs text-[#849792]">
+                          Press and hold to transmit incident details.
+                        </p>
                       </div>
                     </div>
-                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'animate-pulse bg-orange-100 text-orange-700' : 'border border-gray-200 bg-white text-stone-600'}`}>
-                      {isActive ? 'Active' : 'Idle'}
+                    <span
+                      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                        isActive
+                          ? 'animate-pulse bg-orange-500/20 text-orange-300 border border-orange-500/40'
+                          : 'border border-[#29383c] bg-[#151f23] text-[#91a49e]'
+                      }`}
+                    >
+                      {isActive ? status : 'Idle'}
                     </span>
                   </div>
 
-                  <div className="mt-6 flex flex-col items-center justify-center">
+                  <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-[#223034] bg-[#0e1518] py-6">
                     <button
                       type="button"
                       onPointerDown={(event) => handlePointerDown(event, channel)}
                       onPointerUp={(event) => handlePointerUp(event, channel)}
                       onPointerCancel={(event) => handlePointerUp(event, channel)}
-                      className="relative inline-flex h-16 w-16 items-center justify-center rounded-full bg-orange-600 text-white shadow-md transition-transform duration-150 active:scale-95"
+                      className="relative inline-flex h-14 w-14 items-center justify-center rounded-full text-[#0c1114] shadow-md transition-transform duration-150 active:scale-95"
                       style={{
-                        backgroundColor: isChannelListening ? '#ef4444' : '#ea580c',
-                        boxShadow: isChannelListening ? '0 0 0 10px rgba(239,68,68,0.18), 0 0 30px rgba(239,68,68,0.35)' : '0 0 20px rgba(37,99,235,0.2)',
+                        backgroundColor: isChannelListening ? '#ef4444' : '#68e6c1',
+                        color: isChannelListening ? '#ffffff' : '#0c1114',
+                        boxShadow: isChannelListening
+                          ? '0 0 0 8px rgba(239,68,68,0.18), 0 0 24px rgba(239,68,68,0.35)'
+                          : '0 0 20px rgba(104,230,193,0.2)',
                       }}
                     >
-                      {isChannelListening && <span className="absolute inset-0 rounded-full animate-ping" style={{ backgroundColor: '#ef444455' }} />}
-                      <Mic className="relative z-10 h-6 w-6" />
+                      {isChannelListening && (
+                        <span
+                          className="absolute inset-0 rounded-full animate-ping"
+                          style={{ backgroundColor: '#ef444455' }}
+                        />
+                      )}
+                      <Mic className="relative z-10 h-5 w-5" />
                     </button>
                     {renderWaveform(channel)}
-                    <p className="mt-3 text-sm text-stone-500">{isChannelListening ? 'Listening...' : 'Push to Talk'}</p>
+                    <p className="mt-2.5 text-xs font-medium text-[#91a49e]">
+                      {isChannelListening ? 'Listening...' : 'Push to Talk'}
+                    </p>
                   </div>
                 </article>
               )
@@ -327,66 +348,98 @@ export default function Radio() {
           </div>
         </section>
 
-        <section className="space-y-6">
-          <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-semibold text-stone-900">Live Transcription</h2>
-              {isSubmitting && <span className="text-base text-stone-500">Processing...</span>}
+        <section className="space-y-4">
+          <article className="rounded-2xl border border-[#29383c] bg-[#11191d] p-5 shadow-lg">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#edf5f2]">Live Transcription</h2>
+              {isSubmitting && (
+                <span className="text-[11px] font-medium text-[#68e6c1]">Processing...</span>
+              )}
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-white p-5 text-lg leading-relaxed" style={{ borderLeft: `5px solid ${currentChannel?.color || '#cbd5e1'}` }}>
+            <div
+              className="rounded-xl border border-[#29383c] bg-[#0e1518] px-3.5 py-3 text-xs leading-relaxed"
+              style={{ borderLeft: `3px solid ${currentChannel?.color || '#68e6c1'}` }}
+            >
               {transcriptText ? (
-                <span className="text-stone-900">{transcriptText}</span>
+                <span className="text-[#e8f1ee]">{transcriptText}</span>
               ) : (
-                <span className="text-stone-500">
-                  {currentChannel ? `Awaiting transmission: ${currentChannel.placeholder}` : 'Awaiting voice input from active channel...'}
+                <span className="text-[#849792]">
+                  {currentChannel
+                    ? `Awaiting transmission: ${currentChannel.placeholder}`
+                    : 'Awaiting voice input from active channel...'}
                 </span>
               )}
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Location</p>
-                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.location}</p>
+            <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div className="rounded-xl border border-[#29383c] bg-[#141e22] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#849792]">
+                  Location
+                </p>
+                <p className="mt-1 text-xs font-medium leading-snug text-[#e8f1ee]">
+                  {extractedInsights.location}
+                </p>
               </div>
-              <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Incident Type</p>
-                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.incidentType}</p>
+              <div className="rounded-xl border border-[#29383c] bg-[#141e22] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#849792]">
+                  Incident Type
+                </p>
+                <p className="mt-1 text-xs font-medium leading-snug text-[#e8f1ee]">
+                  {extractedInsights.incidentType}
+                </p>
               </div>
-              <div className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-sm font-semibold uppercase tracking-wide text-stone-500">Severity</p>
-                <p className="mt-1 text-lg leading-relaxed text-stone-900">{extractedInsights.severity}</p>
+              <div className="rounded-xl border border-[#29383c] bg-[#141e22] p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#849792]">
+                  Severity
+                </p>
+                <p className="mt-1 text-xs font-medium leading-snug text-[#e8f1ee]">
+                  {extractedInsights.severity}
+                </p>
               </div>
             </div>
           </article>
 
-          <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
-            <h3 className="text-xl font-semibold text-stone-900">AI Extracted Insights</h3>
-            <ul className="mt-4 space-y-3 text-lg leading-relaxed text-stone-700">
-              <li>• {extractedInsights.incidentType} detected {extractedInsights.location !== 'Location pending confirmation' ? `near ${extractedInsights.location}` : ''}</li>
+          <article className="rounded-2xl border border-[#29383c] bg-[#11191d] p-5 shadow-lg">
+            <h3 className="text-sm font-semibold text-[#edf5f2]">AI Extracted Insights</h3>
+            <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[#b0c0bc]">
+              <li>
+                • {extractedInsights.incidentType} detected{' '}
+                {extractedInsights.location !== 'Location pending confirmation'
+                  ? `near ${extractedInsights.location}`
+                  : ''}
+              </li>
               <li>• Severity: {extractedInsights.severity}</li>
               <li>• Suggested: {extractedInsights.suggestedAction}</li>
             </ul>
           </article>
 
-          <article className="rounded-xl border border-gray-200 bg-white p-6 shadow-md">
-            <h3 className="text-xl font-semibold text-stone-900">Communication Log</h3>
-            <div className="mt-4 space-y-4">
+          <article className="rounded-2xl border border-[#29383c] bg-[#11191d] p-5 shadow-lg">
+            <h3 className="text-sm font-semibold text-[#edf5f2]">Communication Log</h3>
+            <div className="mt-3 space-y-3">
               {communicationLog.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50 p-5 text-lg leading-relaxed text-stone-500">
+                <div className="rounded-xl border border-dashed border-[#29383c] bg-[#0e1518] px-3.5 py-3 text-xs leading-relaxed text-[#849792]">
                   Incoming radio summaries will appear here as a live timeline.
                 </div>
               ) : (
                 communicationLog.map((entry) => (
-                  <div key={entry.id} className="relative border-l-2 border-gray-200 pl-5">
-                    <span className="absolute -left-[7px] top-2 h-3 w-3 rounded-full bg-sky-500" />
-                    <div className="flex flex-wrap items-center gap-3 text-base text-stone-500">
-                      <span>{entry.time}</span>
-                      <span className="rounded-full bg-stone-100 px-2 py-0.5 text-sm font-semibold text-stone-600">{entry.channel}</span>
-                      <span className={entry.status === 'ERROR' ? 'text-red-600' : 'text-emerald-600'}>{entry.status}</span>
+                  <div key={entry.id} className="relative border-l-2 border-[#29383c] pl-4">
+                    <span className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-[#68e6c1]" />
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#849792]">
+                      <span className="font-mono">{entry.time}</span>
+                      <span className="rounded-full bg-[#151f23] px-2 py-0.5 text-[10px] font-semibold text-[#b0c0bc]">
+                        {entry.channel}
+                      </span>
+                      <span className={entry.status === 'ERROR' ? 'text-red-400' : 'text-[#68e6c1]'}>
+                        {entry.status}
+                      </span>
                     </div>
-                    <p className="mt-2 text-lg leading-relaxed text-stone-800">{entry.summary}</p>
-                    {entry.incidentId && <p className="mt-1 text-sm font-semibold text-orange-700">Incident: {entry.incidentId}</p>}
+                    <p className="mt-1 text-xs leading-relaxed text-[#dce8e4]">{entry.summary}</p>
+                    {entry.incidentId && (
+                      <p className="mt-1 text-[11px] font-semibold text-orange-400">
+                        Incident: {entry.incidentId}
+                      </p>
+                    )}
                   </div>
                 ))
               )}

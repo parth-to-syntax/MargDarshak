@@ -748,18 +748,18 @@ export default function Dashboard() {
                         </span>
                       </div>
                       
-                      <div style={{ fontSize: 13, fontWeight: 700, color: '#334155', marginTop: 4 }}>{inc.location}</div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#edf5f2', marginTop: 4 }}>{inc.location}</div>
                       
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b', marginTop: 6 }}>
-                        <span>Severity: <strong>{severityText}</strong></span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9bb0aa', marginTop: 6 }}>
+                        <span>Severity: <strong style={{ color: '#dce8e4' }}>{severityText}</strong></span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                        <span>Time: <strong>{inc.time}</strong></span>
-                        <span>ID: <strong>{inc.id}</strong></span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9bb0aa', marginTop: 2 }}>
+                        <span>Time: <strong style={{ color: '#dce8e4' }}>{inc.time}</strong></span>
+                        <span>ID: <strong style={{ color: '#68e6c1' }}>{inc.id}</strong></span>
                       </div>
 
                       {isSelected && (
-                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid #cbd5e1', display: 'flex', gap: 6 }}>
+                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)', display: 'flex', gap: 6 }}>
                           <button
                             style={{
                               flex: 1, padding: '6px 0', fontSize: 11, fontWeight: 600, borderRadius: 6,
@@ -784,17 +784,17 @@ export default function Dashboard() {
 
           {/* System Logs */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] shadow-sm flex flex-col overflow-hidden" style={{ height: '35%' }}>
-            <div style={{ padding: '16px', borderBottom: '1px solid var(--border)', background: '#fafafa' }}>
-              <div className="text-xs font-bold text-stone-800 uppercase tracking-wide">System Logs</div>
+            <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg2)' }}>
+              <div className="text-[11px] font-bold text-[#edf5f2] uppercase tracking-[0.14em]">System Logs</div>
             </div>
-            <div className="mt-2 space-y-1.5 overflow-y-auto flex-1 text-xs text-[var(--text3)] font-mono p-4">
+            <div className="space-y-1.5 overflow-y-auto flex-1 text-xs font-mono p-3.5">
               {systemLogs.length === 0 ? (
-                <div style={{ color: '#94a3b8', fontStyle: 'italic' }}>No logs recorded.</div>
+                <div style={{ color: '#849792', fontStyle: 'italic' }}>No logs recorded.</div>
               ) : (
                 systemLogs.map((log, index) => (
-                  <div key={index} style={{ display: 'flex', gap: 8, paddingBottom: 4, borderBottom: '1px solid #f8fafc' }}>
-                    <span style={{ color: '#94a3b8' }}>{log.timestamp}</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{log.message}</span>
+                  <div key={index} style={{ display: 'flex', gap: 10, paddingBottom: 6, borderBottom: '1px solid #223034' }}>
+                    <span style={{ color: '#68e6c1', flexShrink: 0 }}>{log.timestamp}</span>
+                    <span style={{ fontWeight: 500, color: '#dce8e4' }}>{log.message}</span>
                   </div>
                 ))
               )}
@@ -1014,23 +1014,23 @@ export default function Dashboard() {
       {resolveTarget && (
         <div style={{
           position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)',
+          background: 'rgba(8, 12, 14, 0.72)', backdropFilter: 'blur(6px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           zIndex: 9999, padding: 16
         }}>
           <div style={{
-            background: '#ffffff', padding: 24, borderRadius: 12,
-            maxWidth: 400, width: '100%', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)'
+            background: '#11191d', border: '1px solid #29383c', padding: 24, borderRadius: 14,
+            maxWidth: 400, width: '100%', boxShadow: '0 20px 35px rgba(0,0,0,0.45)'
           }}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Confirm Resolution</h3>
-            <p style={{ fontSize: 13, color: '#475569', marginTop: 8 }}>
-              Are you sure you want to resolve incident <strong>{resolveTarget}</strong>? This action will remove its active status and clear its diversion route from the dashboard.
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: '#edf5f2' }}>Confirm Resolution</h3>
+            <p style={{ fontSize: 13, color: '#b0c0bc', marginTop: 8, lineHeight: 1.5 }}>
+              Are you sure you want to resolve incident <strong style={{ color: '#68e6c1' }}>{resolveTarget}</strong>? This action will remove its active status and clear its diversion route from the dashboard.
             </p>
             <div style={{ display: 'flex', gap: 12, marginTop: 20, justifyContent: 'flex-end' }}>
               <button
                 style={{
-                  padding: '8px 16px', borderRadius: 8, border: '1px solid #cbd5e1',
-                  background: '#ffffff', color: '#334155', fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                  padding: '8px 16px', borderRadius: 8, border: '1px solid #34474a',
+                  background: '#151f23', color: '#dce8e4', fontSize: 13, fontWeight: 600, cursor: 'pointer'
                 }}
                 onClick={() => setResolveTarget(null)}
               >
@@ -1063,23 +1063,23 @@ export default function Dashboard() {
           zIndex: 9999, padding: 24
         }}>
           <div style={{
-            background: '#ffffff', borderRadius: 16, maxWidth: 900, width: '100%',
+            background: '#11191d', border: '1px solid #29383c', borderRadius: 16, maxWidth: 900, width: '100%',
             maxHeight: '90vh', display: 'flex', flexDirection: 'column',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', overflow: 'hidden'
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)', overflow: 'hidden'
           }}>
             {/* Modal Header */}
             <div style={{
-              padding: '18px 24px', background: '#0f172a', color: '#ffffff',
+              padding: '18px 24px', background: '#0c1114', borderBottom: '1px solid #29383c', color: '#edf5f2',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
               <div>
-                <h3 style={{ fontSize: 18, fontWeight: 700 }}>Incident Intelligence Brief</h3>
-                <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
-                  Real-time diagnostics and response plans for <strong>{showDetailsId}</strong>
+                <h3 style={{ fontSize: 16, fontWeight: 700 }}>Incident Intelligence Brief</h3>
+                <p style={{ fontSize: 12, color: '#91a49e', marginTop: 2 }}>
+                  Real-time diagnostics and response plans for <strong style={{ color: '#68e6c1' }}>{showDetailsId}</strong>
                 </p>
               </div>
               <button
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: 24, cursor: 'pointer' }}
+                style={{ background: 'none', border: 'none', color: '#91a49e', fontSize: 24, cursor: 'pointer' }}
                 onClick={() => setShowDetailsId(null)}
               >
                 &times;
@@ -1089,7 +1089,7 @@ export default function Dashboard() {
             {/* Modal Body */}
             <div style={{ padding: 24, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div>
-                <h4 style={{ fontSize: 14, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <h4 style={{ fontSize: 11, fontWeight: 700, color: '#68e6c1', textTransform: 'uppercase', letterSpacing: 1.2 }}>
                   AI Response Plans
                 </h4>
                 <div style={{ marginTop: 8 }}>
@@ -1098,21 +1098,21 @@ export default function Dashboard() {
               </div>
 
               <div>
-                <h4 style={{ fontSize: 14, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                <h4 style={{ fontSize: 11, fontWeight: 700, color: '#68e6c1', textTransform: 'uppercase', letterSpacing: 1.2 }}>
                   A* Routing Process Logs
                 </h4>
-                <div style={{ marginTop: 8, border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
+                <div style={{ marginTop: 8, border: '1px solid #29383c', borderRadius: 8, overflow: 'hidden' }}>
                   <DebugPanel incidentId={showDetailsId} enabled={dataSource === 'api'} />
                 </div>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div style={{ padding: '16px 24px', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', background: '#f8fafc' }}>
+            <div style={{ padding: '14px 24px', borderTop: '1px solid #29383c', display: 'flex', justifyContent: 'flex-end', background: '#0e1518' }}>
               <button
                 style={{
-                  padding: '8px 20px', borderRadius: 8, border: '1px solid #cbd5e1',
-                  background: '#ffffff', color: '#334155', fontSize: 13, fontWeight: 600, cursor: 'pointer'
+                  padding: '8px 20px', borderRadius: 8, border: '1px solid #34474a',
+                  background: '#151f23', color: '#dce8e4', fontSize: 13, fontWeight: 600, cursor: 'pointer'
                 }}
                 onClick={() => setShowDetailsId(null)}
               >

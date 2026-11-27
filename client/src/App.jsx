@@ -84,21 +84,17 @@ function AppShell() {
 
     const checkHealth = async () => {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 1200)
+      const timeoutId = setTimeout(() => controller.abort(), 5000)
       try {
-        await fetch(`${API_BASE_URL}/health`, { signal: controller.signal, credentials: 'include' })
+        const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal, credentials: 'include' })
         clearTimeout(timeoutId)
+        if (!res.ok) throw new Error('unhealthy')
         failCount = 0
         if (mounted) setFeedActive(true)
       } catch {
         clearTimeout(timeoutId)
         failCount += 1
-        if (mounted) setFeedActive(false)
-        // If backend is down, stop aggressive polling to avoid timeout spam.
-        if (failCount >= 4 && healthId) {
-          clearInterval(healthId)
-          healthId = null
-        }
+        if (mounted && failCount >= 3) setFeedActive(false)
       }
     }
 

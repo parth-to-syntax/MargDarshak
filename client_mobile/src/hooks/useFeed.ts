@@ -22,6 +22,7 @@ export function useFeed(enabled = true) {
   const [currentTs, setCurrentTs] = useState('');
   const [metrics, setMetrics] = useState<FeedMetrics>(INITIAL_METRICS);
   const pollingRef = useRef(false);
+  const missCountRef = useRef(0);
 
   const pollIncidents = useCallback(async () => {
     try {
@@ -50,6 +51,7 @@ export function useFeed(enabled = true) {
       setCurrentTs(data.timestamp || '');
       if (data.metrics) setMetrics(data.metrics);
       setIsLoaded(true);
+      missCountRef.current = 0;
       setFeedOnline(true);
 
       const summary = WATCH_ROADS.map((roadName) => {
@@ -68,7 +70,8 @@ export function useFeed(enabled = true) {
 
       setRoadFeed(summary);
     } catch {
-      setFeedOnline(false);
+      missCountRef.current += 1;
+      if (missCountRef.current >= 3) setFeedOnline(false);
     } finally {
       pollingRef.current = false;
     }
