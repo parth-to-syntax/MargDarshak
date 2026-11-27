@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import ProfileSettings from './ProfileSettings.jsx'
+import BrandMark from './BrandMark.jsx'
 
 export default function Navbar({ feedActive }) {
   const [systemTime, setSystemTime] = useState(() =>
@@ -17,20 +18,7 @@ export default function Navbar({ feedActive }) {
   return (
     <nav className="navbar relative z-[9000] overflow-visible">
       <div className="nav-brand cursor-default">
-        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#ea580c" />
-              <stop offset="1" stopColor="#fb923c" />
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="url(#logo-grad)" fillOpacity="0.15"/>
-          <path d="M16 6L26 11V21L16 26L6 21V11L16 6Z" stroke="url(#logo-grad)" strokeWidth="2.5" strokeLinejoin="round"/>
-          <path d="M16 14L22 17.5M16 14L10 17.5M16 14V22" stroke="url(#logo-grad)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <circle cx="16" cy="14" r="2.5" fill="#ea580c"/>
-          <circle cx="10" cy="17.5" r="1.5" fill="#fb923c"/>
-          <circle cx="22" cy="17.5" r="1.5" fill="#fb923c"/>
-        </svg>
+        <BrandMark size={36} />
         MargDarshak
         <span className="city">| Gandhinagar</span>
       </div>

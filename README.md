@@ -5,18 +5,18 @@
 MargDarshak is a next-generation urban traffic command center platform. It intelligently simulates live traffic feeds, automatically detects incidents, and provides operators with real-time, LLM-generated guidance (including signal retiming, diversion routes, and public alerts).
 
 ## ✨ Key Features
-- **Live Traffic Playback**: Ingests and replays timestamped road-segment telemetry.
-- **Intelligent Incident Detection**: Tracks `ACCIDENT` and `ROAD_CLOSED` events in a shared state.
-- **AI Co-Pilot**: Utilizes Groq LLM to instantly generate signal retiming plans, diversion text, and public alerts.
-- **Real-Time Routing**: Computes dynamic diversion candidates on an OSMnx + NetworkX road graph using BPR-weighted edge travel times.
-- **Multi-Channel Publishing**: Seamlessly pushes alerts to VMS, radio, and social platforms.
-- **Voice-Triggered Reporting**: Enables hands-free incident creation via audio transcription.
+- **Real-Time Incident Triage**: Tracks `ACCIDENT` and `ROAD_CLOSED` events in a shared state with instant operator response.
+- **Incremental RAG & AI Co-Pilot**: Utilizes Groq LLM grounded in Pinecone vector search with incremental ingestion of both municipal SOPs and resolved incident histories.
+- **Dynamic Spatial Routing**: Computes detour candidates on an OSMnx + NetworkX road graph using BPR impedance weighting and Yen's k-shortest paths.
+- **Voice-Triggered Reporting**: Enables hands-free incident creation via Groq Whisper audio transcription.
+- **Multi-Channel Publishing**: Seamlessly pushes alerts to VMS, radio TTS, and social feeds.
+- **Automated CI/CD**: Full GitHub Actions test, build, and validation pipeline.
 
 ---
 
 ## 🏗️ System Architecture
 
-Below is the high-level architecture of MargDarshak, illustrating the flow between the Vite/React frontend, the FastAPI backend, and external AI routing services.
+Below is the high-level architecture of MargDarshak, illustrating the flow between the Vite/React frontend, the FastAPI backend, Pinecone vector RAG, and AI routing services.
 
 ```mermaid
 graph TD
@@ -29,15 +29,18 @@ graph TD
 
     %% Backend Components
     subgraph Backend [Server - FastAPI]
-        API_Endpoints[API Router]
-        State[In-Memory State / Playback Loop]
-        Copilot[AI Co-Pilot Engine]
-        Router[OSMnx Routing Engine]
+        API_Endpoints[API Router & Auth]
+        State[Incident State & Triage Manager]
+        Copilot[AI Co-Pilot & Incremental RAG]
+        Router[OSMnx Spatial Routing Engine]
     end
 
-    %% External Services
-    subgraph External [External Services]
-        LLM[Groq LLM API]
+    %% Persistence & External Services
+    subgraph External [External Services & Vector DB]
+        LLM[Groq Llama-3.1 & Whisper]
+        PineconeDB[(Pinecone Vector DB - RAG)]
+        RedisCache[(Redis Distributed Cache)]
+        PostgresDB[(PostgreSQL 15 / PostGIS)]
         OSM[OpenStreetMap Data]
     end
 
@@ -49,18 +52,23 @@ graph TD
     API_Endpoints <--> State
     State --> Copilot
     Copilot <--> LLM
+    Copilot <--> PineconeDB
+    Copilot <--> RedisCache
     Copilot <--> Router
     Router <--> OSM
+    API_Endpoints <--> PostgresDB
 ```
 
 ---
 
 ## 💻 Tech Stack
 
-- **Frontend**: React 18, Vite, Tailwind CSS, Lucide Icons
-- **Backend**: Python 3.11, FastAPI, Uvicorn, Pandas
-- **AI & Routing**: Groq (Llama-3.1), OSMnx, NetworkX
-- **Deployment**: Ready for Vercel (Frontend) and scalable cloud hosting (Backend)
+- **Frontend**: React 18, Vite, Tailwind CSS, Lucide Icons, Leaflet
+- **Backend**: Python 3.11, FastAPI, Uvicorn, Pandas, NetworkX, OSMnx
+- **Vector DB & RAG**: Pinecone (MiniLM-L6-v2 embeddings) with incremental document and incident ingestion
+- **Database & Cache**: PostgreSQL 15 (PostGIS), Redis distributed cache
+- **AI & Audio**: Groq (Llama-3.1, Whisper-large-v3-turbo)
+- **DevOps & CI/CD**: Docker Compose, GitHub Actions (Backend Tests, Frontend Build, Container Lint), Vercel & Render
 
 ---
 

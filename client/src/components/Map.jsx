@@ -69,13 +69,14 @@ function getDistanceToSegment(p, a, b) {
   return Math.sqrt(dx * dx + dy * dy)
 }
 
-export default function MapView({ segments, incident, incidents = [], onSegmentClick, facilities = [], selectedIncidentId, setSelectedIncidentId }) {
+export default function MapView({ segments, incident, incidents = [], onSegmentClick, facilities = [], selectedIncidentId, setSelectedIncidentId, routeOptions = [], selectedRouteIndex = 0 }) {
   const containerRef = useRef(null)
   const lmapRef   = useRef(null)
   const layersRef = useRef([])
   const markerRefs = useRef([])
   const primaryMarkerRef = useRef(null)
   const diversionRef = useRef([])
+  const routeOptionLayersRef = useRef([])
   const facilitiesRef = useRef([])
   const segmentsRef = useRef(segments)
   const onSegmentClickRef = useRef(onSegmentClick)
@@ -148,7 +149,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       maxBounds: bounds,
       maxBoundsViscosity: 1.0,
       zoomControl: true,
-      attributionControl: false,
+      attributionControl: true,
     })
 
     const tileOptions = {
@@ -156,20 +157,16 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       keepBuffer: 16,
     }
 
-    const light = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { ...tileOptions, subdomains: 'abcd' })
-    const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { ...tileOptions, subdomains: 'abcd' })
-    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions)
-    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', tileOptions)
-    const terrain = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}', tileOptions)
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { ...tileOptions, className: 'map-tiles-dark', attribution: '&copy; OpenStreetMap contributors' })
+    const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { ...tileOptions, attribution: 'Tiles &copy; Esri' })
+    const terrain = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}', { ...tileOptions, attribution: 'Tiles &copy; Esri' })
 
-    sat.addTo(map)
+    osm.addTo(map)
 
     L.control.layers({
-      "Light Mode": light,
-      "Dark Mode": dark,
+      "Street Map": osm,
       "Satellite": sat,
-      "Terrain": terrain,
-      "OpenStreetMap": osm
+      "Terrain": terrain
     }).addTo(map)
 
     const refreshSize = () => {
@@ -320,7 +317,11 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       map.removeLayer(primaryMarkerRef.current)
       primaryMarkerRef.current = null
     }
-    if (incident && incident.lat !== undefined && incident.lng !== undefined) {
+    if (
+      incident &&
+      Number.isFinite(Number(incident.lat)) &&
+      Number.isFinite(Number(incident.lng))
+    ) {
       const icon = L.divIcon({
         className: '',
         html: `<div style="width:20px;height:20px;background:#e84040;border:3px solid #ffd6d6;border-radius:50%;box-shadow:0 10px 26px rgba(232,64,64,0.42);"></div>`,
@@ -397,6 +398,30 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       }
     })
   }, [incidents, selectedIncidentId])
+
+  useEffect(() => {
+    const map = lmapRef.current
+    if (!map) return
+    routeOptionLayersRef.current.forEach((layer) => map.removeLayer(layer))
+    routeOptionLayersRef.current = []
+    if (!routeOptions.length) return
+    routeOptions.forEach((route, index) => {
+      const coords = Array.isArray(route.coords) ? route.coords : []
+      if (coords.length < 2) return
+      const active = index === selectedRouteIndex
+      const color = active ? '#68e6c1' : '#a99af8'
+      if (active) {
+        const glow = L.polyline(coords, { color, weight: 13, opacity: 0.22, interactive: false }).addTo(map)
+        routeOptionLayersRef.current.push(glow)
+      }
+      const line = L.polyline(coords, { color, weight: active ? 5 : 3, opacity: active ? 1 : 0.52, dashArray: active ? undefined : '5 7' })
+        .bindTooltip(`Alternative ${index + 1} · ${Number(route.length_km || 0).toFixed(1)} km · ${Math.round(Number(route.travel_time_s || 0) / 60)} min estimated`)
+        .addTo(map)
+      routeOptionLayersRef.current.push(line)
+    })
+    const selected = routeOptions[selectedRouteIndex]
+    if (selected?.coords?.length > 1) map.fitBounds(selected.coords, { padding: [64, 64], maxZoom: 15, animate: true })
+  }, [routeOptions, selectedRouteIndex])
 
   // Sync state detail popup on map when selected from sidebar
   useEffect(() => {
@@ -505,7 +530,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
       {/* Map Legend */}
-      <div style={{
+      <div className="map-legend" style={{
         position: 'absolute',
         bottom: 16,
         left: 16,
@@ -538,18 +563,19 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
         </div>
       </div>
 
-      <form 
+      <form className="map-location-search"
         onSubmit={handleSearch}
         style={{ position: 'absolute', top: 10, left: 60, zIndex: 1000, display: 'flex', gap: 6, opacity: 0.95 }}
       >
         <input 
           type="text" 
+          aria-label="Find a place on the map"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search location..." 
           style={{ padding: '6px 12px', borderRadius: 4, border: '1px solid #ccc', fontSize: 13, minWidth: 200, outline: 'none', background: 'white' }}
         />
-        <button type="submit" style={{ padding: '6px 12px', background: '#ea580c', color: 'white', borderRadius: 4, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 'bold' }}>
+        <button type="submit" aria-label="Search map location" style={{ padding: '6px 12px', background: '#ea580c', color: 'white', borderRadius: 4, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 'bold' }}>
           Search
         </button>
       </form>

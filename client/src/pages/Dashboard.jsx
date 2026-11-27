@@ -406,6 +406,10 @@ export default function Dashboard() {
 
   // Support multiple incidents
   const [selectedIncidentId, setSelectedIncidentId] = useState(null)
+  const [diversionRoutes, setDiversionRoutes] = useState([])
+  const [selectedRouteIndex, setSelectedRouteIndex] = useState(0)
+  const [routesLoading, setRoutesLoading] = useState(false)
+  const [routesError, setRoutesError] = useState('')
   const incidents = useMemo(() => {
     if (!incidentLog) return []
     const active = incidentLog.filter((inc) => inc.status === 'ACTIVE')
@@ -427,6 +431,29 @@ export default function Dashboard() {
     if (selectedIncidentId) return incidentLog.find((inc) => inc.id === selectedIncidentId)
     return incidents[0] || null
   }, [incidents, selectedIncidentId, incidentLog])
+
+  useEffect(() => {
+    if (!activeIncident?.id) {
+      setDiversionRoutes([])
+      setSelectedRouteIndex(0)
+      setRoutesError('')
+      return
+    }
+    const controller = new AbortController()
+    setRoutesLoading(true)
+    setRoutesError('')
+    setDiversionRoutes([])
+    setSelectedRouteIndex(0)
+    fetch(`${API}/diversion/${encodeURIComponent(activeIncident.id)}`, { credentials: 'include', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Route options could not be loaded.')
+        return response.json()
+      })
+      .then((data) => setDiversionRoutes(Array.isArray(data.routes) ? data.routes : []))
+      .catch((error) => { if (error.name !== 'AbortError') setRoutesError(error.message || 'Route options could not be loaded.') })
+      .finally(() => { if (!controller.signal.aborted) setRoutesLoading(false) })
+    return () => controller.abort()
+  }, [activeIncident?.id])
   const manualIncidentTarget = useMemo(() => {
     const candidates = (currentFrame || []).filter((segment) => segment && segment.seg_id)
     if (!candidates.length) return null
@@ -682,7 +709,6 @@ export default function Dashboard() {
               ACTIVE INCIDENTS
             </div>
             <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#1e293b', letterSpacing: 0.5 }}>ACTIVE INCIDENTS</div>
               {incidents.length === 0 ? (
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 shadow-sm text-center">
                   <div style={{ color: '#22c55e', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600 }}>
@@ -698,17 +724,16 @@ export default function Dashboard() {
                   const friendlyName = isConstruction ? 'ROAD CLOSED' : 'ACCIDENT'
                   const severityText = inc.severity >= 3 ? 'High' : inc.severity === 2 ? 'Medium' : 'Low'
                   const borderColors = inc.severity >= 3 ? '#ef4444' : inc.severity === 2 ? '#f97316' : '#22c55e'
-                  const bgColors = inc.severity >= 3 ? '#fef2f2' : inc.severity === 2 ? '#fff7ed' : '#f0fdf4'
-
                   return (
                     <div
                       key={inc.id}
                       onClick={() => setSelectedIncidentId(selectedIncidentId === inc.id ? null : inc.id)}
+                      className="dashboard-incident-card"
                       style={{
                         padding: 12,
                         borderRadius: 10,
-                        border: isSelected ? '3px solid ' + borderColors : '1px solid ' + borderColors,
-                        background: bgColors,
+                        border: isSelected ? '2px solid ' + borderColors : '1px solid #304044',
+                        background: isSelected ? '#192824' : '#141d21',
                         cursor: 'pointer',
                         boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
                         transition: 'all 0.15s ease',
@@ -718,7 +743,7 @@ export default function Dashboard() {
                         <span style={{ fontSize: 10, fontWeight: 700, color: borderColors }}>
                           {friendlyName}
                         </span>
-                        <span style={{ fontSize: 9, fontWeight: 600, padding: '2px 6px', borderRadius: 4, background: '#fee2e2', color: '#991b1b' }}>
+                        <span style={{ fontSize: 9, fontWeight: 600, padding: '2px 6px', borderRadius: 4, background: 'rgba(239,68,68,.14)', color: '#ff9a9a' }}>
                           ACTIVE
                         </span>
                       </div>
@@ -788,6 +813,8 @@ export default function Dashboard() {
                 facilities={facilities}
                 selectedIncidentId={selectedIncidentId}
                 setSelectedIncidentId={setSelectedIncidentId}
+                routeOptions={diversionRoutes}
+                selectedRouteIndex={selectedRouteIndex}
               />
 
               {!isCopilotOpen && (
@@ -876,14 +903,29 @@ export default function Dashboard() {
               </aside>
           </div>
           
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, height: '28%', minHeight: '180px' }}>
-            <div className="rounded-2xl border border-[var(--border)] shadow-sm bg-[var(--bg)] overflow-hidden flex flex-col">
-               <RoadFeed segments={currentFrame || []} />
+          <section className="route-options-panel" aria-labelledby="route-options-title">
+            <div className="route-options-heading">
+              <div><span className="eyebrow">INCIDENT RESPONSE</span><h2 id="route-options-title">Diversion routes</h2></div>
+              <span className="route-estimate-note">Modelled estimates</span>
             </div>
-            <div className="rounded-2xl border border-[var(--border)] shadow-sm bg-[var(--bg)] overflow-hidden flex flex-col">
-               <DiversionList diversions={diversions} />
-            </div>
-          </div>
+            {!activeIncident ? <p className="route-state">Select an active incident to calculate available diversion routes.</p> : null}
+            {routesLoading ? <p className="route-state" role="status">Calculating routes for {activeIncident?.location}…</p> : null}
+            {routesError ? <p className="route-state route-error" role="alert">{routesError}</p> : null}
+            {!routesLoading && activeIncident && !routesError && diversionRoutes.length === 0 ? <p className="route-state">No viable diversion routes were returned for this incident.</p> : null}
+            {diversionRoutes.length > 0 && <div className="route-card-list" role="group" aria-label="Available diversion routes">
+              {diversionRoutes.map((route, index) => {
+                const selected = selectedRouteIndex === index
+                const minutes = Math.max(1, Math.round(Number(route.travel_time_s || 0) / 60))
+                const roads = Array.isArray(route.road_names) ? route.road_names : []
+                return <button type="button" key={`${index}-${roads.join('-')}`} className={`route-card${selected ? ' selected' : ''}`} aria-pressed={selected} onClick={() => setSelectedRouteIndex(index)}>
+                  <span className="route-card-index">0{index + 1}</span>
+                  <span className="route-card-main"><strong>{roads.length ? roads.join(' · ') : `Alternative ${index + 1}`}</strong><span>{Number(route.length_km).toFixed(1)} km <i>·</i> {minutes} min estimated</span></span>
+                  <span className="route-card-load">{Number.isFinite(Number(route.max_vc_ratio)) ? `${Math.round(Number(route.max_vc_ratio) * 100)}% load` : 'Load unavailable'}</span>
+                </button>
+              })}
+            </div>}
+            <p className="route-disclaimer">Times and load are model estimates from the incident routing graph.</p>
+          </section>
         </div>
       </div>
 

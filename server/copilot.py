@@ -34,52 +34,127 @@ def get_embedding_model():
             pass
     return _embedding_model
 
-def retrieve_sops(query: str, top_k: int = 1) -> list[str]:
+def ingest_document_to_pinecone(text: str, metadata: dict | None = None, doc_id: str | None = None) -> bool:
     """
-    RAG Retrieval Step: Uses Pinecone Vector DB if configured, 
-    otherwise falls back to basic keyword overlap.
+    Incrementally ingest any text document (SOP guideline, incident resolution case,
+    traffic advisory, or operator notes) into Pinecone vector index with MiniLM embeddings.
     """
     pinecone_key = os.getenv("PINECONE_API_KEY")
     model = get_embedding_model()
-    
+
+    if not pinecone_key or model is None:
+        if text not in SOP_DOCUMENTS:
+            SOP_DOCUMENTS.append(text)
+        print("[RAG] Pinecone not configured or model unavailable; appended to local in-memory knowledge store.")
+        return False
+
+    try:
+        from pinecone import Pinecone
+        pc = Pinecone(api_key=pinecone_key)
+        index_name = os.getenv("PINECONE_INDEX_NAME", "margdarshak-sops")
+        index = pc.Index(index_name)
+
+        query_vector = model.encode(text).tolist()
+        import uuid
+        uid = doc_id or f"doc_{uuid.uuid4().hex[:10]}"
+        meta = metadata.copy() if metadata else {}
+        meta["text"] = text
+        meta.setdefault("timestamp", datetime.now().isoformat())
+
+        index.upsert(vectors=[{"id": uid, "values": query_vector, "metadata": meta}])
+        print(f"[RAG] Incrementally ingested document into Pinecone: id={uid}")
+        return True
+    except Exception as e:
+        print(f"[RAG] Failed incremental Pinecone ingestion: {e}")
+        if text not in SOP_DOCUMENTS:
+            SOP_DOCUMENTS.append(text)
+        return False
+
+
+def ingest_resolved_incident_to_pinecone(incident: dict, ai_output: dict | None = None) -> bool:
+    """
+    Incremental RAG Ingestion: Automatically indexes resolved incident cases and
+    mitigation actions into Pinecone, allowing the Co-Pilot to learn from past incidents.
+    """
+    iid = incident.get("id", "UNKNOWN")
+    loc = incident.get("location", "Unknown Location")
+    itype = incident.get("type", "INCIDENT")
+    sev = incident.get("severity", 1)
+    actions = ", ".join(incident.get("operator_actions") or ["Standard operator triage"])
+
+    mitigation = ""
+    if ai_output:
+        retiming = ai_output.get("signal_retiming", "")
+        diversion = ai_output.get("diversion", "")
+        if retiming:
+            mitigation += f"Signal plan: {retiming}. "
+        if diversion:
+            mitigation += f"Diversion advice: {diversion}."
+
+    case_text = (
+        f"HISTORICAL_INCIDENT [{iid}]: {itype} at {loc} (Severity {sev}). "
+        f"Mitigations: {mitigation or 'Traffic rerouted via parallel arterials'}. "
+        f"Operator actions: {actions}. Incident successfully resolved."
+    )
+
+    metadata = {
+        "doc_type": "resolved_incident",
+        "incident_id": iid,
+        "location": loc,
+        "incident_type": itype,
+        "severity": sev,
+        "resolved_at": incident.get("resolved_at") or datetime.now().isoformat()
+    }
+
+    return ingest_document_to_pinecone(case_text, metadata=metadata, doc_id=f"incident_{iid}")
+
+
+def retrieve_rag_context(query: str, top_k: int = 2) -> list[str]:
+    """
+    RAG Retrieval Step: Queries Pinecone Vector DB for both municipal SOPs and
+    incremental historical incident cases using cosine similarity over MiniLM embeddings.
+    Falls back to lexical keyword matching if Pinecone is offline.
+    """
+    pinecone_key = os.getenv("PINECONE_API_KEY")
+    model = get_embedding_model()
+
     if pinecone_key and model is not None:
         try:
             from pinecone import Pinecone
-            # 1. Initialize Pinecone client
             pc = Pinecone(api_key=pinecone_key)
-            index = pc.Index("margdarshak-sops")
-            
-            # 2. Convert user query to Vector (384 dimensions)
+            index_name = os.getenv("PINECONE_INDEX_NAME", "margdarshak-sops")
+            index = pc.Index(index_name)
+
             query_vector = model.encode(query).tolist()
-            
-            # 3. Perform Semantic Search (Cosine Similarity)
             result = index.query(
-                vector=query_vector, 
-                top_k=top_k, 
+                vector=query_vector,
+                top_k=top_k,
                 include_metadata=True
             )
-            
-            # 4. Extract retrieved SOP text
+
             matches = []
             for match in result.get('matches', []):
                 if 'text' in match.metadata:
                     matches.append(match.metadata['text'])
-            
+
             if matches:
-                print(f"[RAG] Successfully retrieved from Pinecone!")
+                print(f"[RAG] Successfully retrieved {len(matches)} documents from Pinecone!")
                 return matches
-                
+
         except Exception as e:
-            print(f"[RAG] Pinecone retrieval failed: {e}. Falling back to lexical search.")
-            
-    # --- Fallback: Lexical Keyword Match ---
+            print(f"[RAG] Pinecone retrieval failed: {e}. Falling back to local store.")
+
+    # --- Fallback: Lexical Keyword Match against in-memory SOP & Incident store ---
     query_lower = query.lower()
     scored = []
     for doc in SOP_DOCUMENTS:
         score = sum(1 for word in query_lower.split() if word in doc.lower())
         scored.append((score, doc))
     scored.sort(key=lambda x: x[0], reverse=True)
-    return [doc for score, doc in scored[:top_k]]
+    return [doc for score, doc in scored[:top_k] if score > 0] or SOP_DOCUMENTS[:top_k]
+
+# Backward-compatible alias
+retrieve_sops = retrieve_rag_context
 # -------------------------------------------------
 
 load_dotenv(override=True)
@@ -399,6 +474,11 @@ class IncidentCoPilot:
             self._routes_fallback.pop(incident_id, None)
             self._ai_fallback.pop(incident_id, None)
             self._debug_per_incident.pop(incident_id, None)
+
+    def ingest_resolved_incident(self, incident: dict) -> bool:
+        """Incrementally ingests a resolved incident into Pinecone vector index."""
+        ai_output = self.get_last_ai(incident.get("id"))
+        return ingest_resolved_incident_to_pinecone(incident, ai_output)
 
     def get_last_ai(self, incident_id: str | None = None) -> dict | None:
         """Return AI output for a specific incident, or the active one if no id given."""

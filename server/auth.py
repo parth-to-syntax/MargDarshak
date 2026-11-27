@@ -41,9 +41,9 @@ if HAS_PSYCOPG2:
                 dsn = "postgresql://" + dsn[len("postgres://"):]
             pool = psycopg2.pool.SimpleConnectionPool(
                 minconn=1,
-                maxconn=20,
+                maxconn=10,
                 dsn=dsn,
-                sslmode=os.getenv("PGSSLMODE", "prefer"),
+                sslmode=os.getenv("PGSSLMODE", "require"),
                 connect_timeout=5,
             )
             DB_MODE = "postgres"
@@ -94,7 +94,12 @@ class PostgresConnWrapper:
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         if self.pool and self.conn:
-            self.pool.putconn(self.conn)
+            if exc_type is not None and not self.conn.closed:
+                try:
+                    self.conn.rollback()
+                except Exception:
+                    pass
+            self.pool.putconn(self.conn, close=bool(self.conn.closed))
 
     def execute(self, query, vars=None):
         adapted_query = query.replace("?", "%s")
@@ -136,6 +141,17 @@ class SQLiteConnWrapper:
 def get_connection():
     if DB_MODE == "postgres" and pool is not None:
         conn = pool.getconn()
+        try:
+            if conn.closed:
+                raise psycopg2.InterfaceError("closed connection")
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+        except Exception:
+            try:
+                pool.putconn(conn, close=True)
+            except Exception:
+                pass
+            conn = pool.getconn()
         return PostgresConnWrapper(conn, pool)
     else:
         conn = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=30.0)

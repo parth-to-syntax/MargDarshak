@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button'
 import { API_BASE_URL } from '../config.js'
 import ArchitectureDiagram from '../components/ArchitectureDiagram.jsx'
 import MapView from '../components/Map.jsx'
+import BrandMark from '../components/BrandMark.jsx'
 
 export default function LandingPage() {
   const navigate = useNavigate()
@@ -64,7 +65,7 @@ export default function LandingPage() {
 
   return (
     <div 
-      className="relative min-h-screen overflow-hidden text-stone-900 font-sans"
+      className="landing-page relative min-h-screen overflow-hidden text-stone-900 font-sans"
       style={{ 
         backgroundImage: "url('/map-bg.jpg')", 
         backgroundSize: 'cover', 
@@ -76,20 +77,7 @@ export default function LandingPage() {
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 py-8">
         <header className="flex items-center justify-between rounded-2xl border border-orange-900/10 bg-[#faf7f2]/90 px-6 py-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl sm:px-8 transition-all">
           <div className="flex items-center gap-3 text-3xl font-bold tracking-tight text-orange-600">
-            <svg width="36" height="36" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="logo-grad2" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#ea580c" />
-                  <stop offset="1" stopColor="#fb923c" />
-                </linearGradient>
-              </defs>
-              <rect width="32" height="32" rx="8" fill="url(#logo-grad2)" fillOpacity="0.15"/>
-              <path d="M16 6L26 11V21L16 26L6 21V11L16 6Z" stroke="url(#logo-grad2)" strokeWidth="2.5" strokeLinejoin="round"/>
-              <path d="M16 14L22 17.5M16 14L10 17.5M16 14V22" stroke="url(#logo-grad2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <circle cx="16" cy="14" r="2.5" fill="#ea580c"/>
-              <circle cx="10" cy="17.5" r="1.5" fill="#fb923c"/>
-              <circle cx="22" cy="17.5" r="1.5" fill="#fb923c"/>
-            </svg>
+            <BrandMark size={40} />
             MargDarshak
           </div>
           <div className="text-sm font-semibold tracking-wide text-stone-500 uppercase">Secure operations access</div>

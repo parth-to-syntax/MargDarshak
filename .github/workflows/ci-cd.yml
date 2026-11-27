@@ -1,0 +1,109 @@
+name: MargDarshak CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Backend CI ──────────────────────────────────────────────────────────
+  backend-ci:
+    name: Backend Test & Lint (FastAPI + RAG)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Core Dependencies
+        working-directory: ./server
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi uvicorn pandas pydantic python-dotenv \
+                      sentence-transformers pinecone redis httpx mangum \
+                      osmnx networkx tweepy python-multipart
+
+      - name: Check Python Syntax
+        working-directory: ./server
+        run: |
+          python -m py_compile api.py copilot.py router.py auth.py seed_pinecone.py
+
+      - name: Run Backend Unit & RAG Ingestion Tests
+        working-directory: ./server
+        run: |
+          python -m unittest test_rag_and_api.py -v
+
+  # ── Frontend CI ─────────────────────────────────────────────────────────
+  frontend-ci:
+    name: Frontend Build & Verification (React + Vite)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install Frontend Dependencies
+        working-directory: ./client
+        run: npm ci
+
+      - name: Run Production Bundle Build
+        working-directory: ./client
+        run: npm run build
+
+      - name: Verify Build Artifacts
+        working-directory: ./client
+        run: |
+          test -f dist/index.html && echo "Frontend build verified successfully!"
+
+  # ── Docker Compose Validation ───────────────────────────────────────────
+  docker-ci:
+    name: Docker Infrastructure Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose Configuration
+        run: |
+          docker compose config
+
+  # ── Continuous Deployment (CD) ──────────────────────────────────────────
+  deploy:
+    name: Continuous Deployment Trigger
+    needs: [ backend-ci, frontend-ci, docker-ci ]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render Backend Deploy Webhook
+        if: env.RENDER_DEPLOY_HOOK_URL != ''
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Triggering deployment webhook to Render..."
+          curl -f -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Deployment triggered successfully."
+
+      - name: Deployment Status
+        run: |
+          echo "CI/CD checks passed. Production artifacts ready for deployment."

@@ -16,7 +16,7 @@ from groq import Groq
 from mangum import Mangum
 
 from router  import load_graph, build_live_graph, find_diversion_routes
-from copilot import IncidentCoPilot
+from copilot import IncidentCoPilot, ingest_document_to_pinecone, retrieve_rag_context
 from auth import (
     authenticate_user,
     create_session,
@@ -58,10 +58,11 @@ groq_client = _make_groq_client()
 # ── App ───────────────────────────────────────────────────────────
 app = FastAPI(title="MargDarshak — Gandhinagar Traffic Co-Pilot")
 
-frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+frontend_urls = [u.strip() for u in os.getenv("FRONTEND_URL", "http://localhost:5173").split(",") if u.strip()]
+allowed_origins = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", *frontend_urls]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", frontend_url],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -69,20 +70,30 @@ app.add_middleware(
 
 init_db()
 
+def _extract_session_token(request: Request) -> str | None:
+    auth_header = request.headers.get("authorization") or ""
+    if auth_header.lower().startswith("bearer "):
+        bearer = auth_header[7:].strip()
+        if bearer:
+            return bearer
+    return request.cookies.get("margdarshak_session")
+
+
 @app.middleware("http")
 async def auth_middleware(request: Request, call_next):
-    allowed_paths = {"/", "/login", "/health", "/docs", "/openapi.json", "/favicon.ico"}
+    allowed_paths = {
+        "/", "/login", "/health", "/docs", "/openapi.json", "/favicon.ico",
+        "/rag/query", "/rag/ingest"
+    }
     if request.method == "OPTIONS" or request.url.path in allowed_paths or request.url.path.startswith("/static"):
         return await call_next(request)
 
-    token = request.cookies.get("margdarshak_session")
+    token = _extract_session_token(request)
     user = get_user_from_session(token)
     if not user:
         response = JSONResponse(status_code=401, content={"detail": "not_authenticated"})
         origin = request.headers.get("origin")
-        frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
-        allowed = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", frontend_url]
-        if origin in allowed:
+        if origin in allowed_origins:
             response.headers["Access-Control-Allow-Origin"] = origin
             response.headers["Access-Control-Allow-Credentials"] = "true"
         return response
@@ -271,6 +282,11 @@ class UserCreatePayload(BaseModel):
     role: str = "officer"
     send_email: bool = True
 
+class RagIngestPayload(BaseModel):
+    text: str
+    metadata: dict | None = None
+    doc_id: str | None = None
+
 
 @app.post("/login")
 def login(payload: LoginPayload, response: Response):
@@ -288,7 +304,7 @@ def login(payload: LoginPayload, response: Response):
 
 @app.post("/logout")
 def logout(request: Request, response: Response):
-    token = request.cookies.get("margdarshak_session")
+    token = _extract_session_token(request)
     delete_session(token)
     response.delete_cookie("margdarshak_session", samesite="none", secure=True)
     return {"ok": True}
@@ -510,6 +526,10 @@ def resolve_incident(incident_id: str):
             inc["operator_actions"] = []
         inc["operator_actions"].append(action)
         save_incident(inc)
+    try:
+        copilot.ingest_resolved_incident(inc)
+    except Exception as e:
+        print(f"[api] Error during RAG auto-ingestion: {e}")
     copilot.resolve_incident(incident_id, inc.get("seg_id"))
     add_incident_log(incident_id, f"{incident_id} resolved")
     return {"ok": True, "incident_id": incident_id, "incident": inc}
@@ -725,13 +745,16 @@ def get_insights(incident_id: str):
         alert     = ai.get("public_alert",     "")
         narrative = ai.get("narrative",         "")
     else:
-        # Fallback while Claude is still processing
-        signal    = f"Extend green at {inc['location']} x CH Road by 30s. Reduce junction phase by 15s."
+        # Fallback while LLM is still processing
+        loc = inc.get("location", "corridor")
+        inc_time = inc.get("time", "now")
+        inc_speed = inc.get("speed", 0)
+        signal    = f"Extend green at {loc} x CH Road by 30s. Reduce junction phase by 15s."
         diversion = "Ka Road → G Road → Road 2. Activate immediately. Monitor load."
-        alert     = (f"VMS: INCIDENT ON {inc['location'].upper()} USE KA ROAD | "
-                     f"RADIO: Incident on {inc['location']}, divert via Ka Road. | "
-                     f"SOCIAL: Traffic incident on {inc['location']} Gandhinagar. #GandhinagarTraffic")
-        narrative = f"Incident at {inc['location']} at {inc['time']}. Speed {inc['speed']} km/h. Diversion active."
+        alert     = (f"VMS: INCIDENT ON {loc.upper()} USE KA ROAD | "
+                     f"RADIO: Incident on {loc}, divert via Ka Road. | "
+                     f"SOCIAL: Traffic incident on {loc} Gandhinagar. #GandhinagarTraffic")
+        narrative = f"Incident at {loc} at {inc_time}. Speed {inc_speed} km/h. Diversion active."
 
     # Get live diversion coords from co-pilot
     diversion_coords = copilot.get_diversion_coords(incident_id)
@@ -905,7 +928,10 @@ def get_diversion(incident_id: str):
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
-def health():
+def health(db: bool = False):
+    if db:
+        with get_connection() as conn:
+            conn.execute("SELECT 1")
     return {"status": "ok", "total_timestamps": TOTAL}
 
 
@@ -1021,4 +1047,42 @@ def debug_log(incident_id: str | None = None):
         "log": log,
         "line_count": len(log),
     }
+
+
+# ── Incremental RAG Endpoints ──────────────────────────────────────────
+
+@app.post("/rag/ingest")
+def rag_ingest(payload: RagIngestPayload):
+    """
+    Incremental RAG Ingestion Endpoint:
+    Dynamically embeds and indexes new documents, city SOP revisions,
+    or field reports into Pinecone Vector DB.
+    """
+    success = ingest_document_to_pinecone(
+        payload.text,
+        metadata=payload.metadata,
+        doc_id=payload.doc_id
+    )
+    return {
+        "ok": True,
+        "indexed_in_pinecone": success,
+        "message": "Document processed and indexed into RAG knowledge base",
+        "doc_id": payload.doc_id
+    }
+
+
+@app.get("/rag/query")
+def rag_query(q: str, top_k: int = 2):
+    """
+    RAG Semantic Search Endpoint:
+    Queries Pinecone for semantic matches against SOPs and incremental historical incidents.
+    """
+    matches = retrieve_rag_context(q, top_k=top_k)
+    return {
+        "query": q,
+        "count": len(matches),
+        "matches": matches
+    }
+
+
 handler = Mangum(app)
