@@ -435,7 +435,11 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       return
     }
     const match = incidents.find(i => i.id === selectedIncidentId)
-    if (match) {
+    if (
+      match &&
+      Number.isFinite(Number(match.lat)) &&
+      Number.isFinite(Number(match.lng))
+    ) {
       if (openIncidentIdRef.current === match.id) return
       updateOpenIncidentIdRef.current?.(match.id)
       

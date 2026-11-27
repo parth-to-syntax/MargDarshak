@@ -46,8 +46,9 @@ function HeaderCard({ activeInc, statusTag }) {
 
 // Removed KpiCard and SectionCard
 
-function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId }) {
-  const pct = Math.min((text.length / MAX) * 100, 100)
+function AlertCard({ channel, icon, text = '', onTextChange, onPublish, incidentId }) {
+  const safeText = typeof text === 'string' ? text : ''
+  const pct = Math.min((safeText.length / MAX) * 100, 100)
   const btnLabels = { VMS: 'Publish to VMS', RADIO: 'Send to Radio', SOCIAL: 'Post to Social' }
 
   return (
@@ -60,7 +61,7 @@ function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId })
           <button 
             onClick={() => {
               if (!window.speechSynthesis) return;
-              const utterance = new SpeechSynthesisUtterance(text);
+              const utterance = new SpeechSynthesisUtterance(safeText);
               const voices = window.speechSynthesis.getVoices();
               const edgeVoice = voices.find((v) => v.name.includes('Edge') || v.name.includes('Microsoft'));
               if (edgeVoice) utterance.voice = edgeVoice;
@@ -75,20 +76,20 @@ function AlertCard({ channel, icon, text, onTextChange, onPublish, incidentId })
       </div>
       <textarea
         className="mt-3 min-h-[110px] w-full rounded-lg border border-gray-200 bg-stone-50 p-3 text-base text-stone-700"
-        value={text}
+        value={safeText}
         onChange={(event) => onTextChange(event.target.value)}
         placeholder={`Write ${channel} alert copy...`}
       />
-      <div className="mt-2 text-sm text-stone-500">{text.length} / {MAX}</div>
+      <div className="mt-2 text-sm text-stone-500">{safeText.length} / {MAX}</div>
       <div className="mt-2 h-1.5 rounded-full bg-stone-200">
         <div className="h-1.5 rounded-full bg-orange-500" style={{ width: `${pct}%` }} />
       </div>
       <button
         className="mt-4 w-full rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:scale-105 hover:bg-orange-700"
         onClick={() => {
-          onPublish(channel, text, incidentId)
+          onPublish(channel, safeText, incidentId)
           if (channel === 'RADIO' && window.speechSynthesis) {
-            const utterance = new SpeechSynthesisUtterance(text)
+            const utterance = new SpeechSynthesisUtterance(safeText)
             const voices = window.speechSynthesis.getVoices()
             const edgeVoice = voices.find(v => v.name.includes('Edge') || v.name.includes('Microsoft'))
             if (edgeVoice) utterance.voice = edgeVoice
@@ -139,7 +140,9 @@ export default function Alerts() {
     const poll = async () => {
       try {
         const response = await fetch(`${API}/publish_log`, { credentials: 'include' })
-        setLog(await response.json())
+        if (!response.ok) return
+        const data = await response.json()
+        if (Array.isArray(data)) setLog(data)
       } catch {}
     }
     poll()

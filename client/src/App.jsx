@@ -18,8 +18,8 @@ function playbackClock(ts) {
 
 
 function ProtectedRoute({ children }) {
-  const [ready, setReady] = useState(false)
-  const [authed, setAuthed] = useState(false)
+  const [ready, setReady] = useState(() => Boolean(localStorage.getItem('MARGDARSHAK_USER')))
+  const [authed, setAuthed] = useState(() => Boolean(localStorage.getItem('MARGDARSHAK_USER')))
   const location = useLocation()
 
   useEffect(() => {
@@ -29,23 +29,23 @@ function ProtectedRoute({ children }) {
         const response = await fetch(`${API_BASE_URL}/me`, { credentials: 'include' })
         const data = await response.json().catch(() => ({}))
         if (!cancelled) {
-          setAuthed(Boolean(response.ok && data?.user))
+          const ok = Boolean(response.ok && data?.user)
+          setAuthed(ok)
+          if (!ok) localStorage.removeItem('MARGDARSHAK_USER')
         }
       } catch {
-        if (!cancelled) setAuthed(false)
+        if (!cancelled && !localStorage.getItem('MARGDARSHAK_USER')) setAuthed(false)
       } finally {
         if (!cancelled) setReady(true)
       }
     }
 
-    setReady(false)
-    setAuthed(false)
     void checkSession()
     return () => { cancelled = true }
   }, [location.pathname])
 
   if (!ready) {
-    return <div className="min-h-screen bg-stone-50" />
+    return <div className="min-h-screen bg-[#0c1114]" />
   }
 
   if (!authed) {

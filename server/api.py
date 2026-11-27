@@ -755,6 +755,14 @@ def get_insights(incident_id: str):
                      f"RADIO: Incident on {loc}, divert via Ka Road. | "
                      f"SOCIAL: Traffic incident on {loc} Gandhinagar. #GandhinagarTraffic")
         narrative = f"Incident at {loc} at {inc_time}. Speed {inc_speed} km/h. Diversion active."
+        fallback_ai = {
+            "signal_retiming": signal,
+            "diversion_route": diversion,
+            "public_alert": alert,
+            "narrative": narrative,
+        }
+        copilot._redis_set(f"margdarshak:ai:{incident_id}", json.dumps(fallback_ai), 300)
+        copilot._ai_fallback[incident_id] = fallback_ai
 
     # Get live diversion coords from co-pilot
     diversion_coords = copilot.get_diversion_coords(incident_id)
@@ -882,6 +890,25 @@ def get_diversion(incident_id: str):
     Returns top-3 BPR-weighted diversion routes for an incident.
     Used by frontend to draw route overlays on the map.
     """
+    cached = copilot._redis_get(f"margdarshak:routes:{incident_id}")
+    if cached:
+        try:
+            routes_cached = json.loads(cached)
+            return {
+                "routes": [
+                    {
+                        "road_names":    r["road_names"],
+                        "coords":        r["coords"],
+                        "travel_time_s": r["travel_time_s"],
+                        "length_km":     r["length_km"],
+                        "max_vc_ratio":  r["max_vc_ratio"],
+                    }
+                    for r in routes_cached
+                ]
+            }
+        except Exception:
+            pass
+
     refresh_state_incidents()
     inc = next((i for i in state["incidents"] if i["id"] == incident_id), None)
     if not inc:
@@ -909,9 +936,12 @@ def get_diversion(incident_id: str):
         k=3,
     )
 
-    if routes and not inc.get("diversion_route"):
-        inc["diversion_route"] = routes[0]["coords"]
-        save_incident(inc)
+    if routes:
+        copilot._redis_set(f"margdarshak:routes:{incident_id}", json.dumps(routes), 3600)
+        copilot._routes_fallback[incident_id] = routes
+        if not inc.get("diversion_route"):
+            inc["diversion_route"] = routes[0]["coords"]
+            save_incident(inc)
 
     return {
         "routes": [

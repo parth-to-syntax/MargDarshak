@@ -33,7 +33,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install fastapi uvicorn pandas pydantic python-dotenv \
                       sentence-transformers pinecone redis httpx mangum \
-                      osmnx networkx tweepy python-multipart
+                      osmnx networkx tweepy python-multipart groq psycopg2-binary
 
       - name: Check Python Syntax
         working-directory: ./server
