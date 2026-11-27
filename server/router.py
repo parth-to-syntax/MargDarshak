@@ -320,11 +320,17 @@ def find_diversion_routes(G_base: nx.MultiDiGraph,
                     blocked = True
                     break
                 edge_data = G_di[u][v]
-                # Removed hard w >= 999999 blocked check to allow soft-block fallback routing
-                pass
+                edge_len = edge_data.get("length", 100)
+                total_length += edge_len
 
-                total_time   += w
-                total_length += edge_data.get("length", 0)
+                # Calculate realistic physical travel time (cap speed between 20-50 km/h) rather than penalty weights
+                hw = edge_data.get("highway", "residential")
+                if isinstance(hw, list):
+                    hw = hw[0]
+                free_speed_kmh = SPEED_MAP.get(hw, 35)
+                # realistic travel time in seconds
+                edge_travel_s = (edge_len / 1000.0) / max(15.0, free_speed_kmh) * 3600.0
+                total_time += edge_travel_s
 
                 name = edge_data.get("name", "Unnamed")
                 if isinstance(name, list):
@@ -332,12 +338,10 @@ def find_diversion_routes(G_base: nx.MultiDiGraph,
                 if not road_names or road_names[-1] != name:
                     road_names.append(name)
 
-                hw = edge_data.get("highway", "residential")
-                if isinstance(hw, list):
-                    hw = hw[0]
                 cap  = CAPACITY_MAP.get(hw, 500)
                 vol  = edge_data.get("volume", 0)
                 vc   = vol / cap if cap > 0 else 0
+                max_vc = max(max_vc, vc)
                 max_vc = max(max_vc, vc)
 
             if blocked:

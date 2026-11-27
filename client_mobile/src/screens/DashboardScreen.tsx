@@ -18,6 +18,7 @@ import { COLORS } from '../theme/tokens';
 import { DiversionRoute, Facility, InsightsResponse, RoadSegment } from '../types/api';
 import { findNearestFacility, friendlyIncidentName } from '../utils/geo';
 import { useFeed } from '../hooks/useFeed';
+import { triggerHaptic } from '../utils/haptics';
 
 const FALLBACK_FACILITIES: Facility[] = [
   { id: 'hosp_001', name: 'Civil Hospital (Sector 12)', type: 'hospital', lat: 23.226, lng: 72.645 },
@@ -175,7 +176,10 @@ export function DashboardScreen({ feed }: { feed: ReturnType<typeof useFeed> }) 
           incidents={activeIncidents}
           facilities={facilities}
           diversionCoords={activeDiversionCoords}
-          onSegmentPress={(seg) => setPendingSeg(seg)}
+          onSegmentPress={(seg) => {
+            triggerHaptic('medium');
+            setPendingSeg(seg);
+          }}
           height={290}
         />
         <Text style={styles.mapHint}>Tap any road segment on the map to simulate an incident.</Text>
@@ -243,7 +247,10 @@ export function DashboardScreen({ feed }: { feed: ReturnType<typeof useFeed> }) 
                 <TouchableOpacity
                   key={idx}
                   style={[styles.routeItem, selected && styles.routeItemActive]}
-                  onPress={() => setSelectedRouteIdx(idx)}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setSelectedRouteIdx(idx);
+                  }}
                 >
                   <Text style={styles.routeRoads}>
                     #{idx + 1}: {(r.road_names || []).slice(0, 4).join(' → ') || 'Calculated Detour'}

@@ -19,6 +19,7 @@ import { Flame, Mic, RadioTower, Send, Shield, Stethoscope } from 'lucide-react-
 import { api } from '../services/api';
 import { COLORS } from '../theme/tokens';
 import { useFeed } from '../hooks/useFeed';
+import { triggerHaptic } from '../utils/haptics';
 
 const CHANNELS = [
   { id: 'traffic', name: 'Traffic Ops', Icon: RadioTower, color: COLORS.primary },
@@ -48,6 +49,7 @@ export function RadioScreen({ feed }: { feed: ReturnType<typeof useFeed> }) {
 
   const startRecording = async () => {
     setError('');
+    triggerHaptic('heavy');
     try {
       const perm = await AudioModule.requestRecordingPermissionsAsync();
       if (!perm.granted) {
@@ -71,6 +73,7 @@ export function RadioScreen({ feed }: { feed: ReturnType<typeof useFeed> }) {
     setError('');
     try {
       await recorder.stop();
+      triggerHaptic('medium');
       const uri = recorder.uri;
       if (!uri) throw new Error('No recorded audio URI.');
 
