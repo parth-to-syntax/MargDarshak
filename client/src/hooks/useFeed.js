@@ -54,7 +54,7 @@ export function useFeed() {
 
   const pollIncidents = useCallback(async () => {
     try {
-      const data = await fetchJsonWithTimeout(`${API}/incidents`, 4500)
+      const data = await fetchJsonWithTimeout(`${API}/incidents`, 8000)
       if (Array.isArray(data.active) || Array.isArray(data.resolved)) {
         const fullLog = [...(data.active || []), ...(data.resolved || [])]
         setIncidentLog(fullLog)
@@ -63,7 +63,7 @@ export function useFeed() {
         setIncident((data.active || [])[0] || null)
       }
     } catch (e) {
-      console.warn('Incident sync failed:', e)
+      if (e?.name !== 'AbortError') console.warn('Incident sync failed:', e)
     }
   }, [])
 

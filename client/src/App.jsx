@@ -86,7 +86,10 @@ function AppShell() {
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 5000)
       try {
-        const res = await fetch(`${API_BASE_URL}/health`, { signal: controller.signal, credentials: 'include' })
+        let res = await fetch(`${API_BASE_URL}/status`, { signal: controller.signal, credentials: 'include' })
+        if (res.status === 404) {
+          res = await fetch(`${API_BASE_URL}/me`, { signal: controller.signal, credentials: 'include' })
+        }
         clearTimeout(timeoutId)
         if (!res.ok) throw new Error('unhealthy')
         failCount = 0

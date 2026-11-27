@@ -82,7 +82,7 @@ def _extract_session_token(request: Request) -> str | None:
 @app.middleware("http")
 async def auth_middleware(request: Request, call_next):
     allowed_paths = {
-        "/", "/login", "/health", "/docs", "/openapi.json", "/favicon.ico",
+        "/", "/login", "/health", "/status", "/docs", "/openapi.json", "/favicon.ico",
         "/rag/query", "/rag/ingest"
     }
     if request.method == "OPTIONS" or request.url.path in allowed_paths or request.url.path.startswith("/static"):
@@ -958,6 +958,7 @@ def get_diversion(incident_id: str):
 
 
 @app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/status", methods=["GET", "HEAD"])
 def health(db: bool = False):
     if db:
         with get_connection() as conn:
