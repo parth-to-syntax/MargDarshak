@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, LineChart, Line, AreaChart, Area, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Legend, RadialBarChart, RadialBar } from 'recharts'
 import { Car, Gauge, CheckCircle2, Siren, FileText, ArrowRight } from 'lucide-react'
 import { API_BASE_URL } from '../config.js'
+import { getCached, setCached } from '../lib/pageCache.js'
 
 const API = API_BASE_URL
 
@@ -37,18 +38,21 @@ function SectionCard({ title, subtitle, children }) {
 }
 
 export default function Insights() {
-  const [feedSegments, setFeedSegments] = useState([])
-  const [feedMetrics, setFeedMetrics] = useState({})
-  const [feedHistory, setFeedHistory] = useState([])
-  const [activeInc, setActiveInc] = useState(null)
+  const cachedFeed = getCached('feed_snapshot', null)
+  const [feedSegments, setFeedSegments] = useState(() => cachedFeed?.segments || [])
+  const [feedMetrics, setFeedMetrics] = useState(() => cachedFeed?.metrics || {})
+  const [feedHistory, setFeedHistory] = useState(() => getCached('insights_history', []))
+  const [activeInc, setActiveInc] = useState(() => getCached('incidents_snapshot', null)?.active?.[0] || null)
   const resetVersionRef = useRef(null)
 
   useEffect(() => {
     const poll = async () => {
       try {
         const response = await fetch(`${API}/incidents`, { credentials: 'include' })
+        if (!response.ok) return
         const data = await response.json()
         setActiveInc(data.active?.[0] || null)
+        setCached('incidents_snapshot', data)
       } catch {}
     }
     poll()
@@ -74,6 +78,12 @@ export default function Insights() {
         const segments = data.segments || []
         setFeedSegments(segments)
         setFeedMetrics(data.metrics || {})
+        setCached('feed_snapshot', {
+          ...(getCached('feed_snapshot', {}) || {}),
+          segments,
+          metrics: data.metrics || {},
+          ts: data.timestamp || '',
+        })
 
         const avgLoad = segments.length
           ? Math.round((segments.reduce((sum, segment) => sum + loadRatio(segment), 0) / segments.length) * 100)

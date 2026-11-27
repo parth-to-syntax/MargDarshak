@@ -3,6 +3,7 @@ import { useFeed } from '../hooks/useFeed.js'
 import { findNearest } from '../hooks/utils.js'
 import MapView from '../components/Map.jsx'
 import { API_BASE_URL } from '../config.js'
+import { getCached, setCached } from '../lib/pageCache.js'
 import { Mic, MicOff, AlertTriangle, MessageSquare } from 'lucide-react'
 
 const API = API_BASE_URL
@@ -372,15 +373,18 @@ export default function Dashboard() {
   const [insights, setInsights] = useState(null)
   const [diversionCoords, setDiversionCoords] = useState([])
   const [resolveTarget, setResolveTarget] = useState(null)
-  const [systemLogs, setSystemLogs] = useState([])
+  const [systemLogs, setSystemLogs] = useState(() => getCached('system_logs', []))
   const [showDetailsId, setShowDetailsId] = useState(null)
 
   useEffect(() => {
     const fetchLogs = async () => {
       try {
         const res = await fetch(`${API}/incident/logs`, { credentials: 'include' })
+        if (!res.ok) return
         const data = await res.json()
-        setSystemLogs(data.logs || [])
+        const logs = data.logs || []
+        setSystemLogs(logs)
+        setCached('system_logs', logs)
       } catch {}
     }
     fetchLogs()
@@ -397,7 +401,7 @@ export default function Dashboard() {
   const [chatInput, setChatInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [isCopilotOpen, setIsCopilotOpen] = useState(false)
-  const [facilities, setFacilities] = useState([])
+  const [facilities, setFacilities] = useState(() => getCached('facilities', LOCAL_FACILITIES))
   const [isListening, setIsListening] = useState(false)
   const [pendingSegment, setPendingSegment] = useState(null)
   const [incidentType, setIncidentType] = useState('ACCIDENT')
@@ -488,7 +492,12 @@ export default function Dashboard() {
 
     fetch(`${API}/facilities`, { signal: controller.signal, credentials: 'include' })
       .then(r => r.json())
-      .then(setFacilities)
+      .then(data => {
+        if (Array.isArray(data) && data.length) {
+          setFacilities(data)
+          setCached('facilities', data)
+        }
+      })
       .catch(() => setFacilities(LOCAL_FACILITIES))
 
     return () => {

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { API_BASE_URL } from '../config.js'
+import { getCached, setCached } from '../lib/pageCache.js'
 
 const API = API_BASE_URL
 const WATCH_ROADS = [
@@ -36,13 +37,17 @@ const fetchJsonWithTimeout = async (url, timeoutMs) => {
 }
 
 export function useFeed() {
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [segments, setSegments] = useState([])
-  const [roadFeed, setRoadFeed] = useState([])
-  const [incident, setIncident] = useState(null)
-  const [incidentLog, setIncidentLog] = useState([])
-  const [currentTs, setCurrentTs] = useState('')
-  const [metrics, setMetrics] = useState({
+  const cachedFeed = getCached('feed_snapshot', null)
+  const cachedInc = getCached('incidents_snapshot', null)
+  const [isLoaded, setIsLoaded] = useState(() => Boolean(cachedFeed))
+  const [segments, setSegments] = useState(() => cachedFeed?.segments || [])
+  const [roadFeed, setRoadFeed] = useState(() => cachedFeed?.roadFeed || [])
+  const [incident, setIncident] = useState(() => cachedInc?.active?.[0] || null)
+  const [incidentLog, setIncidentLog] = useState(() =>
+    cachedInc ? [...(cachedInc.active || []), ...(cachedInc.resolved || [])] : []
+  )
+  const [currentTs, setCurrentTs] = useState(() => cachedFeed?.ts || '')
+  const [metrics, setMetrics] = useState(() => cachedFeed?.metrics || {
     total_vehicles: 0,
     avg_speed: 0,
     network_health: 100,
@@ -61,6 +66,7 @@ export function useFeed() {
         
         // Use first active incident as primary context
         setIncident((data.active || [])[0] || null)
+        setCached('incidents_snapshot', data)
       }
     } catch (e) {
       if (e?.name !== 'AbortError') console.warn('Incident sync failed:', e)
@@ -121,6 +127,7 @@ export function useFeed() {
       return { name: roadName, speed: avg, freeFlow: ff, color: speedColor(avg, ff), inc: incidentType }
     }).filter(Boolean)
     setRoadFeed(feed)
+    setCached('feed_snapshot', { segments: mappedSegments, roadFeed: feed, ts: ts || '', metrics: nextMetrics })
   }, [])
 
   const pollApiFeed = useCallback(async () => {

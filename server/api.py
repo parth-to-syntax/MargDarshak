@@ -149,10 +149,43 @@ if persisted_incidents:
     state["incidents"] = persisted_incidents
     state["inc_counter"] = max(int(i.get("id", "INC_000").split("_")[-1]) for i in persisted_incidents if i.get("id")) + 1
 
-def refresh_state_incidents():
+_incidents_cache_ts = 0.0
+_logs_cache: list | None = None
+_logs_cache_ts = 0.0
+
+
+def invalidate_incident_caches():
+    global _incidents_cache_ts, _logs_cache_ts
+    _incidents_cache_ts = 0.0
+    _logs_cache_ts = 0.0
+    copilot._redis_delete("margdarshak:incidents")
+    copilot._redis_delete("margdarshak:incident_logs")
+
+
+def refresh_state_incidents(force: bool = False):
+    global _incidents_cache_ts
+    now = time.time()
+    if not force and (now - _incidents_cache_ts) < 4.0:
+        return
+    if not force:
+        cached = copilot._redis_get("margdarshak:incidents")
+        if cached:
+            try:
+                parsed = json.loads(cached)
+                with state_lock:
+                    state["incidents"] = parsed
+                _incidents_cache_ts = now
+                return
+            except Exception:
+                pass
     refreshed = load_incidents()
     with state_lock:
         state["incidents"] = refreshed
+    _incidents_cache_ts = now
+    try:
+        copilot._redis_set("margdarshak:incidents", json.dumps(refreshed), 15)
+    except Exception:
+        pass
 
 
 
@@ -187,11 +220,13 @@ def _upsert_incident(incident: dict) -> dict:
             existing["id"] = existing.get("id") or incident["id"]
             existing["dedup_key"] = incident["dedup_key"]
             save_incident(existing)
+            invalidate_incident_caches()
             return existing
 
         state["incidents"].append(incident)
         save_incident(incident)
         add_incident_log(incident["id"], f"{incident['id']} created")
+        invalidate_incident_caches()
 
         return incident
 
@@ -252,6 +287,36 @@ def _color(speed, free_flow):
     elif r >= 0.45: return "#FFA500"
     elif r >= 0.25: return "#FF4500"
     return "#CC0000"
+
+
+BASE_TIMESTAMP = str(df.iloc[0]["timestamp"])
+BASE_SEGMENTS = [
+    {
+        "seg_id":        r["seg_id"],
+        "street_name":   r["street_name"],
+        "speed":         int(r["speed"]),
+        "free_flow":     int(r["free_flow_speed"]),
+        "incident_type": "CLEAR",
+        "severity":      int(r["severity"]),
+        "vehicle_count": int(r["vehicle_count"]),
+        "direction":     r["direction"],
+        "lat":           float(r["lat"]),
+        "lng":           float(r["lng"]),
+        "s1lat":         float(r["seg_start_lat"]),
+        "s1lng":         float(r["seg_start_lng"]),
+        "s2lat":         float(r["seg_end_lat"]),
+        "s2lng":         float(r["seg_end_lng"]),
+        "color":         _color(r["speed"], r["free_flow_speed"]),
+    }
+    for _, r in df.iterrows()
+]
+_avg_speed = float(df["speed"].mean())
+_avg_ff = float(df["free_flow_speed"].mean())
+BASE_FEED_METRICS = {
+    "total_vehicles": int(df["vehicle_count"].sum()),
+    "avg_speed":      round(_avg_speed, 1),
+    "network_health": round((_avg_speed / _avg_ff) * 100) if _avg_ff > 0 else 100,
+}
 
 # ── Endpoints ─────────────────────────────────────────────────────
 
@@ -508,12 +573,13 @@ def acknowledge_incident(incident_id: str):
             inc["operator_actions"].append(action)
             save_incident(inc)
             add_incident_log(incident_id, f"{incident_id} acknowledged")
+            invalidate_incident_caches()
     return {"ok": True, "incident_id": incident_id, "incident": inc}
 
 
 @app.post("/incident/resolve/{incident_id}")
 def resolve_incident(incident_id: str):
-    refresh_state_incidents()
+    refresh_state_incidents(force=True)
     with state_lock:
         inc = next((i for i in state["incidents"] if i["id"] == incident_id), None)
         if not inc:
@@ -532,12 +598,32 @@ def resolve_incident(incident_id: str):
         print(f"[api] Error during RAG auto-ingestion: {e}")
     copilot.resolve_incident(incident_id, inc.get("seg_id"))
     add_incident_log(incident_id, f"{incident_id} resolved")
+    invalidate_incident_caches()
     return {"ok": True, "incident_id": incident_id, "incident": inc}
 
 
 @app.get("/incident/logs")
 def get_logs():
-    return {"logs": get_incident_logs()}
+    global _logs_cache, _logs_cache_ts
+    now = time.time()
+    if _logs_cache is not None and (now - _logs_cache_ts) < 4.0:
+        return {"logs": _logs_cache}
+    cached = copilot._redis_get("margdarshak:incident_logs")
+    if cached:
+        try:
+            _logs_cache = json.loads(cached)
+            _logs_cache_ts = now
+            return {"logs": _logs_cache}
+        except Exception:
+            pass
+    logs = get_incident_logs()
+    _logs_cache = logs
+    _logs_cache_ts = now
+    try:
+        copilot._redis_set("margdarshak:incident_logs", json.dumps(logs), 15)
+    except Exception:
+        pass
+    return {"logs": logs}
 
 
 @app.post("/incident/trigger")
@@ -638,47 +724,28 @@ async def trigger_voice_incident_audio(
 @app.get("/feed")
 def get_feed():
     refresh_state_incidents()
-    ts   = df.iloc[0]["timestamp"]
-    rows = df
-    segs = []
-
     active_incidents = [i for i in state["incidents"] if i["status"] == "ACTIVE"]
+    inc_by_seg = {str(inc.get("seg_id")): inc for inc in active_incidents if inc.get("seg_id")}
 
-    for _, r in rows.iterrows():
-        s_id = r["seg_id"]
-        # Clear the CSV-recorded playback incidents; use DB-driven status
-        i_type = "CLEAR"
-        severity = int(r["severity"])
-        
-        for inc in active_incidents:
-            if str(inc.get("seg_id")) == str(s_id):
-                i_type = inc["type"]
-                severity = int(inc.get("severity", 3))
-                break
-
-        segs.append({
-            "seg_id":        s_id,
-            "street_name":   r["street_name"],
-            "speed":         int(r["speed"]) if i_type == "CLEAR" else 5,
-            "free_flow":     int(r["free_flow_speed"]),
-            "incident_type": i_type,
-            "severity":      severity if i_type == "CLEAR" else 3,
-            "vehicle_count": int(r["vehicle_count"]),
-            "direction":     r["direction"],
-            "lat":           float(r["lat"]),
-            "lng":           float(r["lng"]),
-            "s1lat":         float(r["seg_start_lat"]),
-            "s1lng":         float(r["seg_start_lng"]),
-            "s2lat":         float(r["seg_end_lat"]),
-            "s2lng":         float(r["seg_end_lng"]),
-            "color":         _color(r["speed"], r["free_flow_speed"]) if i_type == "CLEAR" else "#ef4444",
-        })
-
-    avg_speed = float(rows["speed"].mean())
-    avg_ff    = float(rows["free_flow_speed"].mean())
+    if not inc_by_seg:
+        segs = BASE_SEGMENTS
+    else:
+        segs = []
+        for base in BASE_SEGMENTS:
+            inc = inc_by_seg.get(str(base["seg_id"]))
+            if inc:
+                segs.append({
+                    **base,
+                    "speed": 5,
+                    "incident_type": inc["type"],
+                    "severity": 3,
+                    "color": "#ef4444",
+                })
+            else:
+                segs.append(base)
 
     return {
-        "timestamp":  str(ts),
+        "timestamp":  BASE_TIMESTAMP,
         "ts_index":   0,
         "reset_version": 0,
         "playing":    False,
@@ -686,9 +753,7 @@ def get_feed():
         "total":      TOTAL,
         "segments":   segs,
         "metrics": {
-            "total_vehicles":   int(rows["vehicle_count"].sum()),
-            "avg_speed":        round(avg_speed, 1),
-            "network_health":   round((avg_speed / avg_ff) * 100) if avg_ff > 0 else 100,
+            **BASE_FEED_METRICS,
             "incident_count":   len([i for i in active_incidents if i["type"] in ("ACCIDENT", "ROAD_CLOSED")]),
             "congestion_count": len([i for i in active_incidents if i["type"] == "CONGESTION"]),
         },

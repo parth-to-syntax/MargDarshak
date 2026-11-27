@@ -5,6 +5,7 @@ import {
   Radio,
 } from 'lucide-react'
 import { API_BASE_URL } from '../config.js'
+import { getCached, setCached } from '../lib/pageCache.js'
 
 const API = API_BASE_URL
 const MAX = 160
@@ -104,16 +105,18 @@ function AlertCard({ channel, icon, text = '', onTextChange, onPublish, incident
 }
 
 export default function Alerts() {
-  const [texts, setTexts] = useState(DEFAULTS)
-  const [log, setLog] = useState([])
-  const [activeInc, setActiveInc] = useState(null)
+  const [texts, setTexts] = useState(() => getCached('alerts_texts', DEFAULTS))
+  const [log, setLog] = useState(() => getCached('publish_log', []))
+  const [activeInc, setActiveInc] = useState(() => getCached('incidents_snapshot', null)?.active?.[0] || null)
 
   useEffect(() => {
     const poll = async () => {
       try {
         const response = await fetch(`${API}/incidents`, { credentials: 'include' })
+        if (!response.ok) return
         const data = await response.json()
         setActiveInc(data.active?.[0] || null)
+        setCached('incidents_snapshot', data)
       } catch {}
     }
     poll()
@@ -127,11 +130,15 @@ export default function Alerts() {
       .then((response) => response.json())
       .then((data) => {
         if (!data.alerts) return
-        setTexts((previous) => ({
-          VMS: previous.VMS || data.alerts.vms || '',
-          RADIO: previous.RADIO || data.alerts.radio || '',
-          SOCIAL: previous.SOCIAL || data.alerts.social || '',
-        }))
+        setTexts((previous) => {
+          const next = {
+            VMS: previous.VMS || data.alerts.vms || '',
+            RADIO: previous.RADIO || data.alerts.radio || '',
+            SOCIAL: previous.SOCIAL || data.alerts.social || '',
+          }
+          setCached('alerts_texts', next)
+          return next
+        })
       })
       .catch(() => {})
   }, [activeInc?.id])
@@ -142,7 +149,10 @@ export default function Alerts() {
         const response = await fetch(`${API}/publish_log`, { credentials: 'include' })
         if (!response.ok) return
         const data = await response.json()
-        if (Array.isArray(data)) setLog(data)
+        if (Array.isArray(data)) {
+          setLog(data)
+          setCached('publish_log', data)
+        }
       } catch {}
     }
     poll()

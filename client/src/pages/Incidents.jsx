@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { Activity, AlertTriangle, CheckCircle2, Clock3, MapPin, Siren } from 'lucide-react'
 import { API_BASE_URL } from '../config.js'
+import { getCached, setCached } from '../lib/pageCache.js'
 
 const API = API_BASE_URL
 
@@ -50,14 +51,19 @@ function KpiCard({ title, value, icon: Icon, accentClass }) {
 }
 
 export default function Incidents() {
-  const [incidentData, setIncidentData] = useState({ active: [], resolved: [], total: 0, avg_response: 8.4 })
+  const [incidentData, setIncidentData] = useState(() =>
+    getCached('incidents_snapshot', { active: [], resolved: [], total: 0, avg_response: 8.4 })
+  )
   const [statusFilter, setStatusFilter] = useState('ALL')
 
   useEffect(() => {
     const pollIncidents = async () => {
       try {
         const response = await fetch(`${API}/incidents`, { credentials: 'include' })
-        setIncidentData(await response.json())
+        if (!response.ok) return
+        const data = await response.json()
+        setIncidentData(data)
+        setCached('incidents_snapshot', data)
       } catch {
         // Keep last successful snapshot when polling fails.
       }

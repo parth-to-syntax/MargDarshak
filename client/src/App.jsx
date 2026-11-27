@@ -17,12 +17,18 @@ function playbackClock(ts) {
 
 
 
+let lastAuthCheckTs = 0
+
 function ProtectedRoute({ children }) {
   const [ready, setReady] = useState(() => Boolean(localStorage.getItem('MARGDARSHAK_USER')))
   const [authed, setAuthed] = useState(() => Boolean(localStorage.getItem('MARGDARSHAK_USER')))
   const location = useLocation()
 
   useEffect(() => {
+    const hasCachedUser = Boolean(localStorage.getItem('MARGDARSHAK_USER'))
+    if (hasCachedUser && Date.now() - lastAuthCheckTs < 60000) {
+      return
+    }
     let cancelled = false
     const checkSession = async () => {
       try {
@@ -31,7 +37,12 @@ function ProtectedRoute({ children }) {
         if (!cancelled) {
           const ok = Boolean(response.ok && data?.user)
           setAuthed(ok)
-          if (!ok) localStorage.removeItem('MARGDARSHAK_USER')
+          if (ok) {
+            lastAuthCheckTs = Date.now()
+          } else {
+            lastAuthCheckTs = 0
+            localStorage.removeItem('MARGDARSHAK_USER')
+          }
         }
       } catch {
         if (!cancelled && !localStorage.getItem('MARGDARSHAK_USER')) setAuthed(false)
