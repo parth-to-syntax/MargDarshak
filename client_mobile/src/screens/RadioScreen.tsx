@@ -8,13 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {
-  AudioModule,
-  RecordingPresets,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-} from 'expo-audio';
+import { Audio } from 'expo-av';
 import { Flame, Mic, RadioTower, Send, Shield, Stethoscope } from 'lucide-react-native';
 import { api } from '../services/api';
 import { COLORS } from '../theme/tokens';
@@ -43,38 +37,42 @@ export function RadioScreen({ feed }: { feed: ReturnType<typeof useFeed> }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [logs, setLogs] = useState<DispatchEntry[]>([]);
-
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const recorderState = useAudioRecorderState(recorder);
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
 
   const startRecording = async () => {
     setError('');
     triggerHaptic('heavy');
     try {
-      const perm = await AudioModule.requestRecordingPermissionsAsync();
+      const perm = await Audio.requestPermissionsAsync();
       if (!perm.granted) {
         setError('Microphone permission is required for Push-to-Talk.');
         return;
       }
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
       });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
+      const { recording: rec } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      setRecording(rec);
+      setIsRecording(true);
     } catch (err: any) {
       setError(err?.message || 'Unable to start audio recording.');
     }
   };
 
   const stopAndUpload = async () => {
-    if (!recorderState.isRecording) return;
+    if (!recording) return;
     setSubmitting(true);
+    setIsRecording(false);
     setError('');
     try {
-      await recorder.stop();
+      await recording.stopAndUnloadAsync();
       triggerHaptic('medium');
-      const uri = recorder.uri;
+      const uri = recording.getURI();
+      setRecording(null);
       if (!uri) throw new Error('No recorded audio URI.');
 
       const res = await api.submitVoiceAudio(uri, channelId);
@@ -149,7 +147,7 @@ export function RadioScreen({ feed }: { feed: ReturnType<typeof useFeed> }) {
         </View>
 
         <TouchableOpacity
-          style={[styles.pttBtn, recorderState.isRecording && styles.pttBtnRecording]}
+          style={[styles.pttBtn, isRecording && styles.pttBtnRecording]}
           disabled={submitting}
           onPressIn={() => void startRecording()}
           onPressOut={() => void stopAndUpload()}
@@ -163,7 +161,7 @@ export function RadioScreen({ feed }: { feed: ReturnType<typeof useFeed> }) {
           <Text style={styles.pttLabel}>
             {submitting
               ? 'Transcribing via Whisper...'
-              : recorderState.isRecording
+              : isRecording
               ? 'Recording... Release to Send'
               : 'Hold to Talk'}
           </Text>

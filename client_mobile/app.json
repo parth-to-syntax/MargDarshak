@@ -25,7 +25,7 @@
     "plugins": [
       "expo-secure-store",
       [
-        "expo-audio",
+        "expo-av",
         {
           "microphonePermission": "MargDarshak uses the microphone for Push-to-Talk radio incident dispatches."
         }
