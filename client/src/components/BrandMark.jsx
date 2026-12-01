@@ -1,19 +1,25 @@
-export default function BrandMark({ size = 36 }) {
+export default function BrandMark({ size = 28 }) {
   return (
     <svg
-      aria-hidden="true"
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="0 0 32 32"
       fill="none"
-      className="brand-mark"
       xmlns="http://www.w3.org/2000/svg"
+      className="shrink-0"
+      aria-hidden="true"
     >
-      <rect x="1" y="1" width="38" height="38" rx="12" fill="#14221F" stroke="#31574C" strokeWidth="1.5" />
-      <path d="M9 29V17L17 23L26 11L32 16" stroke="#68E6C1" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9" cy="29" r="3" fill="#68E6C1" />
-      <circle cx="32" cy="16" r="3" fill="#B7F5DF" stroke="#14221F" strokeWidth="1.5" />
-      <path d="M29.7 10.4L32.6 7.5L35.5 10.4" stroke="#9C8AF7" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="8" fill="#10B981" fillOpacity="0.14" />
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" stroke="#10B981" strokeOpacity="0.4" strokeWidth="1.5" />
+      <path
+        d="M9 22V12L16 18L23 10"
+        stroke="#34D399"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="9" cy="22" r="2" fill="#10B981" />
+      <circle cx="23" cy="10" r="2.2" fill="#34D399" />
     </svg>
   )
 }

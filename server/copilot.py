@@ -328,6 +328,8 @@ def _llm_chat(
         "max_tokens": max_tokens,
         "messages": messages,
     }
+    if "gpt-oss" in GROQ_MODEL:
+        kwargs["reasoning_effort"] = "low"
     if json_output:
         kwargs["response_format"] = {"type": "json_object"}
 
@@ -636,7 +638,14 @@ class IncidentCoPilot:
         ]
 
         try:
-            reply = _llm_chat(messages, temperature=0.2, max_tokens=512)
+            reply = _llm_chat(messages, temperature=0.2, max_tokens=800).strip()
+            if not reply:
+                if active_list:
+                    inc0 = active_list[0]
+                    rt0 = f" Detour: {' -> '.join(routes_ctx[0]['roads'])}." if routes_ctx else ""
+                    reply = f"Active {inc0['type']} on {inc0['road']} (Severity {inc0['sev']}).{rt0}"
+                else:
+                    reply = "No active incidents. All Gandhinagar corridors are clear."
             print(f"[copilot] Chatbot Raw Reply: {repr(reply)}")
         except Exception as e:
             reply = f"Co-pilot error: {str(e)}"

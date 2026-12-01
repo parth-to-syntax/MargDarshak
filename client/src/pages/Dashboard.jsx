@@ -8,7 +8,7 @@ import { Mic, MicOff, AlertTriangle, MessageSquare } from 'lucide-react'
 
 const API = API_BASE_URL
 const CHAT_STORAGE_KEY = 'MARGDARSHAK_CHAT_HISTORY'
-const SUGGESTIONS = ['Optimize route', 'Check congestion', 'Create public alert']
+const SUGGESTIONS = ['Active incident status', 'Best diversion route', 'Draft public alert']
 const LOCAL_FACILITIES = [
   { id: 'hosp_001', name: 'Civil Hospital (Sector 12)', type: 'hospital', lat: 23.226, lng: 72.645 },
   { id: 'hosp_002', name: 'Aashka Hospital (Sargasan)', type: 'hospital', lat: 23.190, lng: 72.605 },
