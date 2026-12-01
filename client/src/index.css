@@ -67,8 +67,11 @@
 }
 body { background: #090d10; color: #f1f5f9; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; }
 .navbar {
-  height: 64px; padding: 0 28px; background: rgba(9, 13, 16, 0.78);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: #94a3b8; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  width: 80%; max-width: 1180px; margin: 12px auto 0; height: 58px; padding: 0 22px;
+  border-radius: 30px; background: rgba(17, 23, 27, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14); color: #94a3b8;
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 .nav-brand { color: #f8fafc; font-size: 19px; font-weight: 700; letter-spacing: -.03em; }
 .nav-brand svg stop:first-child { stop-color: #10b981; }
@@ -78,11 +81,11 @@ body { background: #090d10; color: #f1f5f9; font-family: 'Inter', -apple-system,
 .nav-link:hover,.nav-link.active { background: rgba(16, 185, 129, 0.12); color: #34d399; box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.25); }
 .nav-right { color: #94a3b8; font-size: 11px; }
 .nav-clock { color: #e2e8f0; font-size: 12px; font-variant-numeric: tabular-nums; }
-.ai-page { min-height: calc(100vh - 64px); background: radial-gradient(ellipse at 70% 10%, rgba(16, 185, 129, 0.07), transparent 45%), #090d10; color: #f1f5f9; }
-.ai-page .dashboard-layout { grid-template-columns: minmax(275px, .82fr) minmax(0, 2.18fr) !important; height: calc(100vh - 66px) !important; padding: 18px 22px !important; gap: 18px !important; }
+.ai-page { min-height: calc(100vh - 82px); background: radial-gradient(ellipse at 70% 10%, rgba(16, 185, 129, 0.09), transparent 45%), #090d10; color: #f1f5f9; }
+.ai-page .dashboard-layout { grid-template-columns: minmax(275px, .82fr) minmax(0, 2.18fr) !important; height: calc(100vh - 82px) !important; padding: 16px 22px !important; gap: 18px !important; }
 .ai-page .dashboard-layout > div { min-width: 0; }
 .ai-page .dashboard-layout > div > .rounded-2xl,
-.route-options-panel { background: rgba(17,25,29,.96) !important; border: 1px solid #29383c !important; color: #e8f1ee; box-shadow: 0 16px 48px rgba(0,0,0,.22); }
+.route-options-panel { background: rgba(17, 23, 27, 0.52) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; color: #f1f5f9; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 16px 48px rgba(0,0,0,.28); transition: border-color .18s ease, transform .18s ease; }
 .ai-page .dashboard-layout [style*="background: #fafafa"],
 .ai-page .dashboard-layout [style*="background: rgb(250, 250, 250)"] { background: #141d21 !important; color: #b7c7c2 !important; }
 .ai-page .dashboard-layout [style*="color: #1e293b"],
