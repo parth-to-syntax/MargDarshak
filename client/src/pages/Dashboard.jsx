@@ -925,7 +925,9 @@ export default function Dashboard() {
               {diversionRoutes.map((route, index) => {
                 const selected = selectedRouteIndex === index
                 const minutes = Math.max(1, Math.round(Number(route.travel_time_s || 0) / 60))
-                const roads = Array.isArray(route.road_names) ? route.road_names : []
+                const rawRoads = Array.isArray(route.road_names) ? route.road_names : []
+                const namedRoads = rawRoads.filter((r) => r && r !== 'Unnamed')
+                const roads = namedRoads.length ? namedRoads : rawRoads
                 return <button type="button" key={`${index}-${roads.join('-')}`} className={`route-card${selected ? ' selected' : ''}`} aria-pressed={selected} onClick={() => setSelectedRouteIndex(index)}>
                   <span className="route-card-index">0{index + 1}</span>
                   <span className="route-card-main"><strong>{roads.length ? roads.join(' · ') : `Alternative ${index + 1}`}</strong><span>{Number(route.length_km).toFixed(1)} km <i>·</i> {minutes} min estimated</span></span>
