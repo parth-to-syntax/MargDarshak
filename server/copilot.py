@@ -158,7 +158,7 @@ retrieve_sops = retrieve_rag_context
 # -------------------------------------------------
 
 load_dotenv(override=True)
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 _groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
@@ -536,34 +536,99 @@ class IncidentCoPilot:
             return list(self._debug_per_incident.get(iid, [])) if iid else []
 
     def chat(self, officer_message: str) -> str:
-        """Multi-turn officer Q&A with full incident context injected."""
+        """Multi-turn officer Q&A with compact structured JSON context + local RAG."""
         with self._lock:
-            incident  = self._active_incident
-            # Get the AI output scoped to the active incident
-            ai_output = (
-                self.get_last_ai(incident["id"])
-                if incident else None
-            )
-            history   = list(self._chat_history)
+            incident = self._active_incident
+            frame_df = self._latest_frame_df
+            history = list(self._chat_history[-6:])
 
-        context = "No active incident."
-        if incident and ai_output:
-            context = (
-                f"Active incident: {incident['type']} on {incident['location']}. "
-                f"Speed: {incident['speed']} km/h. "
-                f"Narrative: {ai_output.get('narrative', '')} "
-                f"Recommended diversion: {ai_output.get('diversion_route', '')}"
-            )
+        # 1. Active incidents (compact)
+        active_list = []
+        try:
+            from auth import load_incidents
+            active_incs = [i for i in load_incidents() if i.get("status") == "ACTIVE"]
+            for i in active_incs[:3]:
+                active_list.append({
+                    "id": i.get("id"),
+                    "type": i.get("type"),
+                    "road": i.get("location"),
+                    "sev": i.get("severity"),
+                    "speed_kmh": i.get("speed"),
+                })
+            if not incident and active_incs:
+                incident = active_incs[0]
+        except Exception:
+            if incident:
+                active_list.append({
+                    "id": incident.get("id"),
+                    "type": incident.get("type"),
+                    "road": incident.get("location"),
+                    "sev": incident.get("severity"),
+                    "speed_kmh": incident.get("speed"),
+                })
+
+        # 2. Top 5 congested roads from latest frame (compact)
+        congested = []
+        if frame_df is not None and not frame_df.empty:
+            try:
+                grouped = (
+                    frame_df.groupby("street_name", as_index=False)
+                    .agg({"speed": "mean", "free_flow_speed": "mean", "vehicle_count": "sum"})
+                    .sort_values("speed", ascending=True)
+                    .head(5)
+                )
+                for _, r in grouped.iterrows():
+                    congested.append({
+                        "road": r["street_name"],
+                        "speed": round(float(r["speed"])),
+                        "ff": round(float(r["free_flow_speed"])),
+                        "veh": int(r["vehicle_count"]),
+                    })
+            except Exception:
+                pass
+
+        # 3. Top 2 diversion routes for primary incident (compact)
+        routes_ctx = []
+        if incident and incident.get("id"):
+            iid = incident["id"]
+            raw_routes = self._routes_fallback.get(iid)
+            if not raw_routes:
+                cached = self._redis_get(f"margdarshak:routes:{iid}")
+                if cached:
+                    try:
+                        raw_routes = json.loads(cached)
+                    except Exception:
+                        raw_routes = None
+            if raw_routes:
+                for idx, rt in enumerate(raw_routes[:2], 1):
+                    roads = [n for n in rt.get("road_names", []) if n and n != "Unnamed"]
+                    routes_ctx.append({
+                        "alt": idx,
+                        "roads": roads[:6],
+                        "km": rt.get("length_km"),
+                        "min": max(1, round(float(rt.get("travel_time_s", 0)) / 60)),
+                    })
+
+        # 4. Local RAG SOPs (no Pinecone required)
+        sops = retrieve_rag_context(officer_message, top_k=2)
+
+        compact_ctx = json.dumps({
+            "active_incidents": active_list,
+            "congested_roads": congested,
+            "diversion_routes": routes_ctx,
+            "sops": sops,
+        }, separators=(",", ":"))
 
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a traffic incident co-pilot for Gandhinagar, India. "
-                    "Answer officer questions directly in 1-3 sentences. "
-                    "Reference real road names. "
-                    "If uncertain about safety-critical information say so clearly. "
-                    f"Current context: {context}"
+                    "You are MargDarshak Co-Pilot for Gandhinagar Traffic Command Center. "
+                    "Use ONLY the live JSON telemetry, diversion routes, and SOPs below. "
+                    "Never say you lack real-time data. Never invent highways outside the JSON. "
+                    "Be concise (2-4 sentences). If asked for a public alert, output VMS (<=90 chars CAPS), "
+                    "RADIO (1 sentence), and SOCIAL (<=160 chars #GandhinagarTraffic).\n"
+                    f"LIVE_CONTEXT_JSON={compact_ctx}"
                 ),
             },
             *history,
@@ -571,17 +636,17 @@ class IncidentCoPilot:
         ]
 
         try:
-            reply = _llm_chat(messages, temperature=0.2, max_tokens=220)
+            reply = _llm_chat(messages, temperature=0.2, max_tokens=512)
             print(f"[copilot] Chatbot Raw Reply: {repr(reply)}")
         except Exception as e:
             reply = f"Co-pilot error: {str(e)}"
 
         with self._lock:
             self._chat_history.extend([
-                {"role": "user",      "content": officer_message},
+                {"role": "user", "content": officer_message},
                 {"role": "assistant", "content": reply},
             ])
-            self._chat_history = self._chat_history[-40:]
+            self._chat_history = self._chat_history[-10:]
 
         return reply
 
