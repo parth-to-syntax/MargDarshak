@@ -150,6 +150,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       maxBoundsViscosity: 1.0,
       zoomControl: true,
       attributionControl: true,
+      preferCanvas: true,
     })
 
     const tileOptions = {
@@ -276,6 +277,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
           const hash = Array.from(match.id || '').reduce((sum, char) => sum + char.charCodeAt(0), 0)
           const friendlyName = match.type === 'ROAD_CLOSED' ? 'Road Closed' : (hash % 2 === 0 ? 'Car Crash' : 'Truck Crash')
           
+          map.closePopup()
           L.popup()
             .setLatLng(e.latlng)
             .setContent(
@@ -302,9 +304,7 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         })
-        const marker = L.marker([seg.lat, seg.lng], { icon: markerIcon }).bindPopup(
-          `<b>${seg.incident_type}</b><br/>${seg.street_name}`
-        ).addTo(map)
+        const marker = L.marker([seg.lat, seg.lng], { icon: markerIcon }).addTo(map)
         markerRefs.current.push(marker)
       }
     })
@@ -409,12 +409,12 @@ export default function MapView({ segments, incident, incidents = [], onSegmentC
       const coords = Array.isArray(route.coords) ? route.coords : []
       if (coords.length < 2) return
       const active = index === selectedRouteIndex
-      const color = active ? '#68e6c1' : '#a99af8'
+      const color = active ? '#D946EF' : '#f0abfc'
       if (active) {
-        const glow = L.polyline(coords, { color, weight: 13, opacity: 0.22, interactive: false }).addTo(map)
+        const glow = L.polyline(coords, { color, weight: 13, opacity: 0.25, interactive: false }).addTo(map)
         routeOptionLayersRef.current.push(glow)
       }
-      const line = L.polyline(coords, { color, weight: active ? 5 : 3, opacity: active ? 1 : 0.52, dashArray: active ? undefined : '5 7' })
+      const line = L.polyline(coords, { color, weight: active ? 5 : 3, opacity: active ? 1 : 0.45, dashArray: active ? undefined : '5 7' })
         .bindTooltip(`Alternative ${index + 1} · ${Number(route.length_km || 0).toFixed(1)} km · ${Math.round(Number(route.travel_time_s || 0) / 60)} min estimated`)
         .addTo(map)
       routeOptionLayersRef.current.push(line)

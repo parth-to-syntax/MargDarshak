@@ -8,7 +8,7 @@ import { Mic, MicOff, AlertTriangle, MessageSquare } from 'lucide-react'
 
 const API = API_BASE_URL
 const CHAT_STORAGE_KEY = 'MARGDARSHAK_CHAT_HISTORY'
-const SUGGESTIONS = ['Optimize route', 'Check congestion', 'Signal retiming plan', 'Create public alert']
+const SUGGESTIONS = ['Optimize route', 'Check congestion', 'Create public alert']
 const LOCAL_FACILITIES = [
   { id: 'hosp_001', name: 'Civil Hospital (Sector 12)', type: 'hospital', lat: 23.226, lng: 72.645 },
   { id: 'hosp_002', name: 'Aashka Hospital (Sargasan)', type: 'hospital', lat: 23.190, lng: 72.605 },
@@ -840,7 +840,7 @@ export default function Dashboard() {
                 <div className='chat-head'>
                   <div>
                     <div className='chat-title'>MargDarshak CoPilot</div>
-                    <div className='chat-subtitle'>Actionable route, signal, and alert guidance</div>
+                    <div className='chat-subtitle'>Actionable route, congestion, and alert guidance</div>
                   </div>
                   <div className='chat-actions'>
                     <button className='chat-action-btn' onClick={clearChat}>Clear Chat</button>
@@ -892,7 +892,7 @@ export default function Dashboard() {
                     className='copilot-input'
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    placeholder='Ask for routes, signal plan, or alerts...'
+                    placeholder='Ask for routes, congestion, or alerts...'
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.shiftKey) {
                         e.preventDefault()

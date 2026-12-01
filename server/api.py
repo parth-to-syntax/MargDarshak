@@ -224,9 +224,16 @@ def _upsert_incident(incident: dict) -> dict:
             return existing
 
         state["incidents"].append(incident)
-        save_incident(incident)
-        add_incident_log(incident["id"], f"{incident['id']} created")
         invalidate_incident_caches()
+
+        def _persist_new():
+            try:
+                save_incident(incident)
+                add_incident_log(incident["id"], f"{incident['id']} created")
+            except Exception as exc:
+                print(f"[api] Background persist failed: {exc}")
+
+        threading.Thread(target=_persist_new, daemon=True).start()
 
         return incident
 
@@ -635,7 +642,10 @@ def trigger_manual_incident(payload: IncidentTrigger):
                 status_code=400,
                 detail=f"This segment already has an active incident ({active_inc.get('id')})."
             )
-    inc_id = get_next_incident_id()
+    with state_lock:
+        inc_num = state.get("inc_counter", 1)
+        state["inc_counter"] = inc_num + 1
+        inc_id = f"INC_{inc_num:03d}"
     print(f"INCIDENT RECEIVED: {inc_id}")
     with state_lock:
         incident = {

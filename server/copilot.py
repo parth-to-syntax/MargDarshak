@@ -158,7 +158,7 @@ retrieve_sops = retrieve_rag_context
 # -------------------------------------------------
 
 load_dotenv(override=True)
-GROQ_MODEL = os.getenv("GROQ_MODEL", "groq/compound-mini")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 _groq_key = (os.getenv("GROQ_API_KEY") or "").strip()
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")

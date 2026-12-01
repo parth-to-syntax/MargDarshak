@@ -327,7 +327,7 @@ def find_diversion_routes(G_base: nx.MultiDiGraph,
                 hw = edge_data.get("highway", "residential")
                 if isinstance(hw, list):
                     hw = hw[0]
-                free_speed_kmh = SPEED_MAP.get(hw, 35)
+                free_speed_kmh = FF_SPEED_MAP.get(hw, 35)
                 # realistic travel time in seconds
                 edge_travel_s = (edge_len / 1000.0) / max(15.0, free_speed_kmh) * 3600.0
                 total_time += edge_travel_s
