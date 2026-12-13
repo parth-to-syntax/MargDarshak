@@ -1,7 +1,7 @@
 export default function ArchitectureDiagram() {
   return (
     <div
-      className="relative w-full overflow-hidden rounded-3xl border border-white/15 bg-[#090d10]/90 p-6 shadow-2xl backdrop-blur-xl"
+      className="relative w-full overflow-hidden rounded-3xl bg-[#090d10]/55 p-6 shadow-2xl backdrop-blur-md"
       style={{
         backgroundImage: 'radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px)',
         backgroundSize: '20px 20px',

@@ -8,6 +8,7 @@ import MapView from '../components/Map.jsx'
 import BrandMark from '../components/BrandMark.jsx'
 import TiltCard from '../components/TiltCard.jsx'
 import CustomCursor from '../components/CustomCursor.jsx'
+import Hyperspeed from '../components/Hyperspeed.jsx'
 
 export default function LandingPage() {
   const navigate = useNavigate()
@@ -67,8 +68,35 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090d10] text-slate-100 font-sans antialiased">
+    <div className="relative min-h-screen bg-[#090d10] text-slate-100 font-sans antialiased">
+      <div className="fixed inset-0 z-0">
+        <Hyperspeed
+          curve="winding"
+          curvature={1}
+          speed={1}
+          boost={3}
+          fov={90}
+          boostFov={130}
+          lanes={3}
+          roadWidth={10}
+          medianWidth={2}
+          density={40}
+          trailLength={1}
+          lightSize={1}
+          poles={20}
+          dust={100}
+          glow={0.6}
+          reflections={0.5}
+          roadOpacity={0.12}
+          steer={0.35}
+          tailColors={['#d856bf', '#6750a2', '#c247ac']}
+          headColors={['#10b981', '#03b3c3', '#0e5ea5']}
+          poleColors={['#10b981']}
+          interactive
+        />
+      </div>
       <CustomCursor />
+      <div className="relative z-10">
       <div className="mx-auto flex w-full max-w-[1020px] flex-col px-6 py-7">
         {/* Header */}
         <header className="flex items-center justify-between rounded-2xl border border-white/15 bg-white/[0.03] px-6 py-3.5 backdrop-blur-xl shadow-lg">
@@ -158,7 +186,9 @@ export default function LandingPage() {
 
       {/* Full-width Architecture Diagram */}
       <div className="mx-auto w-full max-w-7xl px-6">
-        <ArchitectureDiagram />
+        <div className="rounded-3xl border border-white/15">
+          <ArchitectureDiagram />
+        </div>
       </div>
 
       {/* Bottom Cards */}
@@ -174,7 +204,7 @@ export default function LandingPage() {
             </p>
           </article>
 
-          <article className="group rounded-2xl border border-white/10 bg-[#11171b] p-6 transition-all hover:-translate-y-1 hover:border-emerald-500/30">
+          <article className="group rounded-2xl border border-white/15 bg-[#11171b]/65 p-6 backdrop-blur-xl transition-all hover:-translate-y-1 hover:border-emerald-500/30">
             <div className="mb-3 inline-flex rounded-xl bg-emerald-500/10 p-2.5 text-emerald-400">
               <Siren className="h-5 w-5" />
             </div>
@@ -184,6 +214,7 @@ export default function LandingPage() {
             </p>
           </article>
         </section>
+      </div>
       </div>
     </div>
   )
